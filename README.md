@@ -39,10 +39,10 @@ python -m http.server 8000
 
 | Chart | Section | Status |
 |---|---|---|
-| Titles per year ("Is it waning?") | H3 | Ported (Plotly) |
+| Titles per year ("Is it waning?") | H4 | Ported (Plotly) |
 | Top 10 most-rated table | Background | Ported |
 | Slot machine | Top | Placeholder |
-| Bubble timeline | H1 | Placeholder (d3, port as-is) |
+| Bubble timeline | H1 | Ported (d3). Callout copy in `assets/js/charts/bubble-notes.js` |
 | Word frequency + Sankeys | H2 | Placeholder (d3-sankey) |
-| Cover timeline | H3 | Placeholder |
+| Cover timeline | H4 | Placeholder |
 | Title generator | Generator | Placeholder |

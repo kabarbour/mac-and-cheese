@@ -1,5 +1,6 @@
 import { loadBooks, fmt, esc } from './data.js';
 import { initWaning } from './charts/waning.js';
+import { initBubble } from './charts/bubble.js';
 
 // ---------- Inline stats (e.g. "702 3-prong titles") ----------
 function fillStats(meta) {
@@ -48,13 +49,26 @@ function initNav() {
   });
 }
 
+// ---------- Hide the nav pill while full-width charts are on screen ----------
+function initNavTuck() {
+  const wide = document.querySelectorAll('.wide-xl');
+  const onScreen = new Set();
+  const io = new IntersectionObserver((entries) => {
+    entries.forEach((e) => (e.isIntersecting ? onScreen.add(e.target) : onScreen.delete(e.target)));
+    document.body.classList.toggle('nav-tucked', onScreen.size > 0);
+  });
+  wide.forEach((el) => io.observe(el));
+}
+
 // ---------- Boot ----------
 initNav();
+initNavTuck();
 
 loadBooks()
   .then(({ meta, books }) => {
     fillStats(meta);
     renderTop10(books);
+    initBubble(books);
     initWaning(books);
   })
   .catch((err) => {

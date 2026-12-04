@@ -276,6 +276,28 @@ details.chart-table .table-wrap { max-height: 320px; overflow-y: auto; }
   font-size: 0.8125rem;
 }
 
+/* ========= BUBBLE TIMELINE ========= */
+.bubble-chart { position: relative; min-height: 400px; }
+.bubble-chart svg { display: block; width: 100%; height: auto; }
+.bubble-tip {
+  position: fixed;
+  top: 0; left: 0;
+  max-width: 240px;
+  padding: 9px 13px;
+  border-radius: 5px;
+  background: rgba(28, 25, 23, 0.93);
+  color: var(--bg);
+  font-size: 12px;
+  line-height: 1.55;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.1s;
+  z-index: 60;
+}
+.bubble-tip .tt { font-weight: 600; font-size: 13px; margin-bottom: 2px; }
+.bubble-tip .ta { opacity: 0.82; }
+.bubble-tip .tm { opacity: 0.62; font-size: 11px; margin-top: 3px; }
+
 /* ========= PLACEHOLDERS (charts not ported yet) ========= */
 .placeholder {
   border: 2px dashed var(--rule);
@@ -305,6 +327,8 @@ details.chart-table .table-wrap { max-height: 320px; overflow-y: auto; }
   flex-direction: column;
   gap: 0.1rem;
 }
+.toc-nav { transition: opacity 0.2s; }
+body.nav-tucked .toc-nav { opacity: 0; pointer-events: none; }
 .toc-nav a {
   font-size: 0.65rem;
   text-transform: uppercase;
@@ -329,6 +353,8 @@ details.chart-table .table-wrap { max-height: 320px; overflow-y: auto; }
 /* While the pill is visible, keep wide figures clear of it (pill is ~170px + gutter) */
 @media (min-width: 1101px) {
   .wide { max-width: min(var(--wide), calc(100vw - 2 * 200px)); }
+  /* The bubble timeline's side callouts need room: let it run wider than other figures */
+  .wide-xl { max-width: 1240px; }   /* nav pill hides while this is on screen (main.js) */
 }
 
 /* ========= FOOTER ========= */
