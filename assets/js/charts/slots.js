@@ -6,8 +6,11 @@
 import { reducedMotion } from '../data.js';
 
 const ITEM_H = 72;          // px, must match .reel-word height in style.css
-const SPIN_EVERY = 4000;    // ms between auto-spins
+const SPIN_TIME = 1800;     // ms the first reel spins before stopping
 const STAGGER = 500;        // ms between reels stopping
+const SETTLE = 600;         // ms settle transition, must match .settling in style.css
+const HOLD = 4000;          // ms the finished title stays readable before the next auto-spin
+const SPIN_TOTAL = SPIN_TIME + 2 * STAGGER + SETTLE;   // first spin start -> last reel at rest
 const POOL = 40;
 
 const shuffle = (arr) => {
@@ -56,13 +59,32 @@ export function initSlots(words) {
       void strip.offsetHeight;
       strip.classList.add('settling');
       strip.style.transform = `translateY(${-5 * ITEM_H}px)`;
-    }, 1800 + idx * STAGGER);
+    }, SPIN_TIME + idx * STAGGER);
+  }
+
+  // Spins are chained, never overlapped: the next auto-spin is scheduled only
+  // after every reel has settled, plus HOLD so the title can be read.
+  let spinning = false;
+  let autoOn = false;
+  let next = null;
+
+  function scheduleNext() {
+    clearTimeout(next);
+    next = autoOn ? setTimeout(spin, HOLD) : null;
   }
 
   function spin() {
+    if (spinning) return;          // ignore clicks mid-spin
+    spinning = true;
+    clearTimeout(next);
     const chosen = pools.map(pick);
     chosen.forEach((w, i) => spinReel(i, w));
-    setTimeout(() => announce(chosen), 1800 + 2 * STAGGER + 600);
+    setTimeout(() => {
+      strips.forEach((st) => st.classList.remove('settling'));
+      spinning = false;
+      announce(chosen);
+      scheduleNext();
+    }, SPIN_TOTAL);
   }
 
   // First frame: show a title immediately, no spin
@@ -78,9 +100,8 @@ export function initSlots(words) {
   if (reducedMotion) return;
 
   // Auto-spin only while the machine is visible (no point burning CPU offscreen)
-  let timer = null;
   new IntersectionObserver(([e]) => {
-    if (e.isIntersecting && !timer) timer = setInterval(spin, SPIN_EVERY);
-    if (!e.isIntersecting && timer) { clearInterval(timer); timer = null; }
+    autoOn = e.isIntersecting;
+    if (!spinning) scheduleNext();
   }).observe(root);
 }
