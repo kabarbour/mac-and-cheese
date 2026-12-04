@@ -1,87 +1,230 @@
 """
-Convert MASTER_FILE.xlsx into the compact JSON the static site loads.
+Convert MASTER_FILE.xlsx into the compact JSON files the static site loads.
 
 Run this whenever the master spreadsheet changes (e.g. after add_books.py):
 
     python scripts/build_data.py
     python scripts/build_data.py /path/to/MASTER_FILE.xlsx
+    python scripts/build_data.py /path/to/MASTER_FILE.xlsx /path/to/covers_thumb
 
-Why: the browser can't read Excel cheaply. Shipping a trimmed JSON file
-(~100 KB instead of a 5.8 MB workbook) is what keeps the page loading fast.
-Summaries and review text are dropped because no chart uses them yet.
+Writes:
+    data/books.json   every 3-prong title (counts, bubble timeline, top-10 table)
+    data/words.json   slot words, Sankey links, title-generator lookup (needs nltk)
+    data/covers.json  fantasy titles with a cover thumbnail, incl. summaries
+    assets/covers/    thumbnails copied from covers_thumb (only new/changed files)
+
+Why: the browser can't read Excel cheaply, and the word analysis needs NLTK,
+which doesn't run in a browser. Doing it once here keeps the page fast.
 """
 
 import json
+import re
+import shutil
 import sys
+from collections import defaultdict
 from datetime import date
 from pathlib import Path
 
 import pandas as pd
 
+ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_SOURCE = Path.home() / "Desktop/mac-and-cheese/data/MASTER_FILE.xlsx"
+DEFAULT_THUMBS = Path.home() / "Desktop/mac-and-cheese/static/covers_thumb"
 SHEET = "3_PRONG_CLEANED"
-OUT = Path(__file__).resolve().parent.parent / "data" / "books.json"
+DATA_DIR = ROOT / "data"
+COVERS_DIR = ROOT / "assets" / "covers"
+
+# Same patterns as website.py, so counts match what the Streamlit app showed
+LEADING_ARTICLES = re.compile(r"^(a|an|the)\s+", re.IGNORECASE)
+PATTERN_OF = re.compile(r"^(.*?)\s+of\s+(.*?)\s+(?:and|&)\s+(.*?)$", re.IGNORECASE)
+PATTERN_SO = re.compile(r"^(?:A|The)?\s*(.*?)\s+(?:So|This)\s+(.*?)\s+(?:and|&)\s+(.*?)$", re.IGNORECASE)
+SANKEY_MIN = 3        # pairs need at least this many titles to show in a Sankey
+SANKEY_BOOKS = 15     # tooltip shows up to this many titles per link
+SLOT_TOP = 10         # rows in each "top words" table
 
 
 def clean(value):
     """NaN/NaT -> None so json.dumps writes null instead of NaN (invalid JSON)."""
-    if pd.isna(value):
-        return None
-    return value
+    return None if pd.isna(value) else value
 
 
-def build(source: Path) -> dict:
+def write_json(name, payload):
+    path = DATA_DIR / name
+    # separators=(",", ":") strips whitespace; ensure_ascii=False keeps accents readable
+    path.write_text(json.dumps(payload, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    return path.stat().st_size / 1024
+
+
+def load(source: Path) -> pd.DataFrame:
     df = pd.read_excel(source, sheet_name=SHEET, dtype={"goodreads_ID": str})
     # Spaces in column names break attribute access in itertuples, so rename once here
-    df = df.rename(columns={"Total Ratings": "total_ratings", "Total Reviews": "total_reviews"})
-
+    df = df.rename(columns={"Total Ratings": "total_ratings", "Total Reviews": "total_reviews",
+                            "series order": "series_order"})
     df["year"] = pd.to_datetime(df["Publication Date"], errors="coerce").dt.year
-    # Keep year-less rows: they still count toward the dataset total in the copy.
-    # Charts that need a year filter them out client-side.
-    no_year = int(df["year"].isna().sum())
+    return df
 
-    books = []
-    for r in df.itertuples(index=False):
-        books.append({
-            "id": r.goodreads_ID,
-            "title": r.title,
-            "author": r.author,
-            "year": int(r.year) if pd.notna(r.year) else None,
-            "rating": round(float(r.Rating), 2) if pd.notna(r.Rating) else None,
-            "ratings": int(r.total_ratings) if pd.notna(r.total_ratings) else 0,
-            "reviews": int(r.total_reviews) if pd.notna(r.total_reviews) else 0,
-            "genre": clean(r.main_genre),
-            "code": int(r.structure_code),
-            "format": clean(r.Format),
-            "series": clean(r.series),
-        })
+
+# ---------------------------------------------------------------- books.json
+def build_books(df: pd.DataFrame) -> dict:
+    # Keep year-less rows: they still count toward the dataset total in the copy.
+    books = [{
+        "id": r.goodreads_ID,
+        "title": r.title,
+        "author": r.author,
+        "year": int(r.year) if pd.notna(r.year) else None,
+        "rating": round(float(r.Rating), 2) if pd.notna(r.Rating) else None,
+        "ratings": int(r.total_ratings) if pd.notna(r.total_ratings) else 0,
+        "reviews": int(r.total_reviews) if pd.notna(r.total_reviews) else 0,
+        "genre": clean(r.main_genre),
+        "code": int(r.structure_code),
+        "format": clean(r.Format),
+        "series": clean(r.series),
+    } for r in df.itertuples(index=False)]
 
     return {
         "meta": {
-            "source": source.name,
-            "sheet": SHEET,
+            "source": SHEET,
             "built": date.today().isoformat(),
             "count": len(books),
-            "no_year": no_year,
+            "no_year": int(df["year"].isna().sum()),
         },
         "books": books,
     }
 
 
+# ---------------------------------------------------------------- words.json
+def split_slots(title, code, clean_word):
+    """'A Court of Thorns and Roses' -> ('court', 'thorn', 'rose'), or None."""
+    t = title.split(":")[0].strip() if isinstance(title, str) else ""
+    m = (PATTERN_OF if code in (1, 2) else PATTERN_SO).match(t)
+    return tuple(clean_word(w) for w in m.groups()) if m else None
+
+
+def build_words(df: pd.DataFrame):
+    try:
+        from nltk.corpus import stopwords
+        from nltk.stem import WordNetLemmatizer
+        stop = set(stopwords.words("english"))
+        lemma = WordNetLemmatizer()
+        lemma.lemmatize("test")   # fail early if the wordnet corpus is missing
+    except Exception as e:  # noqa: BLE001
+        print(f"Skipping words.json: NLTK isn't ready ({e}).\n"
+              "  pip install nltk, then: python -m nltk.downloader wordnet stopwords")
+        return None
+
+    def clean_word(w):
+        w = lemma.lemmatize(LEADING_ARTICLES.sub("", w.strip()).lower())
+        return w if w and w not in stop else None
+
+    df = df[df["structure_code"].isin([1, 2, 3, 4])].sort_values("total_ratings", ascending=False)
+
+    pos_all = [defaultdict(int) for _ in range(3)]     # top-words tables (all genres)
+    pos_fan = [defaultdict(int) for _ in range(3)]     # slot machine + generator (fantasy)
+    pairs = [defaultdict(list), defaultdict(list)]     # Sankey 1->2, 2->3 (fantasy)
+    lookup = []                                        # generator: existing titles
+
+    for r in df.itertuples(index=False):
+        slots = split_slots(r.title, r.structure_code, clean_word)
+        if not slots:
+            continue
+        fantasy = r.main_genre == "Fantasy"
+        for i, w in enumerate(slots):
+            if w:
+                pos_all[i][w] += 1
+                if fantasy:
+                    pos_fan[i][w] += 1
+        if not fantasy:
+            continue
+        book = {"title": r.title, "author": r.author}
+        for i in (0, 1):
+            a, b = slots[i], slots[i + 1]
+            if a and b:
+                pairs[i][(a, b)].append(book)
+        if all(slots):
+            lookup.append([*slots, r.title, r.author,
+                           int(r.year) if pd.notna(r.year) else None, r.goodreads_ID])
+
+    ranked = lambda d: sorted(d.items(), key=lambda kv: (-kv[1], kv[0]))  # noqa: E731
+
+    def sankey(pair_map):
+        links = [
+            {"source": a.title(), "target": b.title(), "value": len(books), "books": books[:SANKEY_BOOKS]}
+            for (a, b), books in pair_map.items() if len(books) >= SANKEY_MIN
+        ]
+        return sorted(links, key=lambda l: -l["value"])
+
+    return {
+        "top": [[[w.title(), c] for w, c in ranked(d)[:SLOT_TOP]] for d in pos_all],
+        "slots": [[[w.title(), c] for w, c in ranked(d)] for d in pos_fan],
+        "sankey": [sankey(pairs[0]), sankey(pairs[1])],
+        "titles": lookup,   # [w1, w2, w3, title, author, year, id], most-rated first
+    }
+
+
+# ---------------------------------------------------------------- covers.json
+def build_covers(df: pd.DataFrame, thumbs: Path | None):
+    """Fantasy 3-prong titles that have a thumbnail, keyed by thumbnail name."""
+    COVERS_DIR.mkdir(parents=True, exist_ok=True)
+
+    if thumbs and thumbs.exists():
+        copied = 0
+        for src in thumbs.glob("*.jpg"):
+            dst = COVERS_DIR / src.name
+            if not dst.exists() or dst.stat().st_size != src.stat().st_size:
+                shutil.copy2(src, dst)
+                copied += 1
+        print(f"Covers: {copied} thumbnail(s) copied from {thumbs}")
+    else:
+        print(f"Covers: no thumbnail folder at {thumbs}, using what's already in assets/covers")
+
+    by_id = {}
+    for f in COVERS_DIR.glob("*.jpg"):
+        by_id.setdefault(f.stem.split("_", 1)[0], f.stem)
+
+    fan = df[(df["main_genre"] == "Fantasy") & df["structure_code"].isin([1, 2, 3, 4])]
+    covers = []
+    for r in fan.itertuples(index=False):
+        stem = by_id.get(str(r.goodreads_ID))
+        if not stem or pd.isna(r.year):
+            continue
+        covers.append({
+            "img": stem,
+            "title": r.title,
+            "author": r.author,
+            "year": int(r.year),
+            "series": clean(r.series),
+            "order": clean(r.series_order),
+            "summary": clean(r.Summary),
+            "id": r.goodreads_ID,
+        })
+    covers.sort(key=lambda c: (c["year"], c["author"] or "", c["title"] or ""))
+    return covers
+
+
 def main():
     source = Path(sys.argv[1]) if len(sys.argv) > 1 else DEFAULT_SOURCE
+    thumbs = Path(sys.argv[2]) if len(sys.argv) > 2 else DEFAULT_THUMBS
     if not source.exists():
         sys.exit(f"Can't find {source}. Pass the path to MASTER_FILE.xlsx as an argument.")
 
-    data = build(source)
-    OUT.parent.mkdir(parents=True, exist_ok=True)
-    # separators=(",", ":") strips whitespace; ensure_ascii=False keeps accents readable
-    OUT.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    DATA_DIR.mkdir(parents=True, exist_ok=True)
+    df = load(source)
 
-    kb = OUT.stat().st_size / 1024
-    print(f"Wrote {data['meta']['count']} books to {OUT} ({kb:.0f} KB)")
-    if data["meta"]["no_year"]:
-        print(f"Note: {data['meta']['no_year']} rows have no parseable publication date (kept, year=null)")
+    books = build_books(df)
+    kb = write_json("books.json", books)
+    print(f"books.json: {books['meta']['count']} books ({kb:.0f} KB)")
+    if books["meta"]["no_year"]:
+        print(f"  note: {books['meta']['no_year']} rows have no parseable publication date (kept, year=null)")
+
+    words = build_words(df)
+    if words:
+        kb = write_json("words.json", words)
+        print(f"words.json: {len(words['titles'])} parsed fantasy titles, "
+              f"{len(words['sankey'][0])}+{len(words['sankey'][1])} Sankey links ({kb:.0f} KB)")
+
+    covers = build_covers(df, thumbs)
+    kb = write_json("covers.json", covers)
+    print(f"covers.json: {len(covers)} covers ({kb:.0f} KB)")
 
 
 if __name__ == "__main__":

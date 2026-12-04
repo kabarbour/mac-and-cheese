@@ -1,6 +1,11 @@
-import { loadBooks, fmt, esc } from './data.js';
+import { loadBooks, loadWords, fmt, esc } from './data.js';
 import { initWaning } from './charts/waning.js';
 import { initBubble } from './charts/bubble.js';
+import { initSlots } from './charts/slots.js';
+import { initWordTables } from './charts/wordtables.js';
+import { initSankeys } from './charts/sankey.js';
+import { initCovers } from './charts/covers.js';
+import { initGenerator } from './charts/generator.js';
 
 // ---------- Inline stats (e.g. "702 3-prong titles") ----------
 function fillStats(meta) {
@@ -73,7 +78,23 @@ loadBooks()
   })
   .catch((err) => {
     console.error(err);
-    document.querySelectorAll('.chart-status').forEach((el) => {
+    document.querySelectorAll('#bubble-chart .chart-status, #waning-chart .chart-status').forEach((el) => {
       el.textContent = "Couldn't load the data. Try refreshing.";
     });
   });
+
+loadWords()
+  .then((words) => {
+    initSlots(words);
+    initWordTables(words);
+    initSankeys(words);
+    initGenerator(words);
+  })
+  .catch((err) => {
+    console.error(err);
+    document.querySelectorAll('.sankey .chart-status').forEach((el) => {
+      el.textContent = "Couldn't load the word data. Try refreshing.";
+    });
+  });
+
+initCovers();

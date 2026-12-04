@@ -15,6 +15,7 @@
        Pinned so a Plotly release can't silently change the charts. -->
   <script src="https://cdn.jsdelivr.net/npm/plotly.js-basic-dist-min@4.3.1/plotly-basic.min.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/d3-sankey@0.12.3/dist/d3-sankey.min.js" defer></script>
   <script type="module" src="assets/js/main.js"></script>
 </head>
 <body>
@@ -36,9 +37,17 @@
 
   <!-- ============ SLOT MACHINE ============ -->
   <div class="content">
-    <div class="placeholder">
-      <strong>[ Slot machine title generator ]</strong>
-      <span>Port of slot_machine_embed.html. Spinning reels built from the top 40 words per slot.</span>
+    <div class="machine" id="slot-machine">
+      <div class="marquee"><span>Romantasy Roulette</span></div>
+      <div class="reels">
+        <div class="reel"><div class="reel-strip"></div></div>
+        <div class="reel-join">of</div>
+        <div class="reel"><div class="reel-strip"></div></div>
+        <div class="reel-join">&amp;</div>
+        <div class="reel"><div class="reel-strip"></div></div>
+      </div>
+      <button type="button" class="slot-spin">Spin</button>
+      <p class="visually-hidden reel-live" aria-live="polite"></p>
     </div>
   </div>
 
@@ -150,10 +159,7 @@
 
     <p>Now that we have the books identified and categorized, let's look at the most popular words in these <span data-stat="count">700+</span> 3-prong titles. What are the most common words in each slot position? And how do they connect to each other?</p>
 
-    <div class="placeholder">
-      <strong>[ Top words per slot ]</strong>
-      <span>Slot 1 / 2 / 3 word frequency tables.</span>
-    </div>
+    <div class="slot-tables" id="slot-tables"><p class="caption">Loading word counts...</p></div>
 
     <p>Some words pop out immediately. Blood, Shadow, Ash are all very popular, and evoke a certain dark, destructive, and violent imagery. Crown, Court, Kingdom evoke power, royalty, and oppressive regimes.</p>
 
@@ -165,10 +171,13 @@
 
     <p>When filtering for connections with more than 3 titles, we see some clear patterns appear for Slot 1&gt;2.</p>
 
-    <div class="placeholder">
-      <strong>[ Sankey: word 1 → 2 ]</strong>
-      <span>Port of sankey_template_embed.html (d3-sankey).</span>
-    </div>
+  </section>
+  <div class="wide sankey-wrap">
+    <p class="slot-label">WORD 1 → 2</p>
+    <div class="sankey" id="sankey-1"><div class="chart-status">Loading chart...</div></div>
+    <p class="chart-foot">Fantasy titles, pairs that appear 3+ times. Hover a band to see the books; click a word to pin it.</p>
+  </div>
+  <section class="content">
 
     <p>Despite there being <span data-stat="count">700+</span> 3-prong titles, only 4 word pairings appear more than 5 times in Slot 1&gt;2, and they all involve the same few words:</p>
     <ul>
@@ -182,10 +191,12 @@
 
     <p>Slot 2&gt;3 is a little less defined, with a few more options, but there are still some clear standouts.</p>
 
-    <div class="placeholder">
-      <strong>[ Sankey: word 2 → 3 ]</strong>
-      <span>Port of sankey_template_embed.html (d3-sankey).</span>
-    </div>
+  </section>
+  <div class="wide sankey-wrap">
+    <p class="slot-label">WORD 2 → 3</p>
+    <div class="sankey" id="sankey-2"><div class="chart-status">Loading chart...</div></div>
+  </div>
+  <section class="content">
 
     <p>Just like with Slot 1&gt;2, we see Blood and Shadow making many connections, though other words make the thickest connections here.</p>
     <ul>
@@ -277,10 +288,21 @@
     <p>These are only fantasy titles being shown here.</p>
   </section>
 
-  <div class="wide">
-    <div class="placeholder">
-      <strong>[ Cover timeline ]</strong>
-      <span>Port of timeline_embed.html. Horizontal scroll of fantasy covers by year, with hover detail.</span>
+  <div class="wide wide-xl">
+    <div class="covers" id="covers">
+      <aside class="cv-intro">
+        <h3>A Reading Timeline</h3>
+        <p><b>1</b> Scroll sideways to explore books by year.</p>
+        <p><b>2</b> Click any cover to pull up more information about the book.</p>
+      </aside>
+      <div class="cv-main">
+        <div class="cv-progress"><span></span></div>
+        <div class="cv-strip" tabindex="0" aria-label="Fantasy covers by year, scrolls sideways">
+          <div class="chart-status">Loading covers...</div>
+        </div>
+        <div class="cv-hint">scroll to explore <span>→</span></div>
+      </div>
+      <div class="cv-panel" hidden></div>
     </div>
   </div>
 
@@ -343,9 +365,30 @@
     <h2>Random Title Generator</h2>
     <p>Can you find a unique title? Adjust the theme per slot and the slider for how common or obscure each word should be, then generate your title.</p>
 
-    <div class="placeholder">
-      <strong>[ Title generator ]</strong>
-      <span>Theme filter + rarity slider per slot, checks the result against existing titles.</span>
+    <div class="gen" id="gen">
+      <div class="gen-row">
+        <span class="gen-join">A</span>
+        <div class="gen-slot">
+          <div class="gen-word">...</div>
+          <select aria-label="Slot 1 theme"></select>
+          <input type="range" min="0" max="100" value="80" aria-label="Slot 1: less common to more common">
+        </div>
+        <span class="gen-join">of</span>
+        <div class="gen-slot">
+          <div class="gen-word">...</div>
+          <select aria-label="Slot 2 theme"></select>
+          <input type="range" min="0" max="100" value="80" aria-label="Slot 2: less common to more common">
+        </div>
+        <span class="gen-join">&amp;</span>
+        <div class="gen-slot">
+          <div class="gen-word">...</div>
+          <select aria-label="Slot 3 theme"></select>
+          <input type="range" min="0" max="100" value="80" aria-label="Slot 3: less common to more common">
+        </div>
+      </div>
+      <p class="slot-label gen-scale">LESS COMMON ←→ MORE COMMON</p>
+      <button type="button" class="gen-go">Regenerate title</button>
+      <p class="gen-result" aria-live="polite"></p>
     </div>
   </section>
 

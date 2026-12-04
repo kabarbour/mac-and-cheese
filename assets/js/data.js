@@ -1,15 +1,33 @@
 // Single shared fetch of data/books.json. Every chart awaits the same promise,
 // so the file downloads once no matter how many charts use it.
 
-let cache;
+const cache = new Map();
 
-export function loadBooks() {
-  cache ??= fetch('data/books.json').then((res) => {
-    if (!res.ok) throw new Error(`books.json: HTTP ${res.status}`);
-    return res.json();
-  });
-  return cache;
+function load(name) {
+  if (!cache.has(name)) {
+    cache.set(name, fetch(`data/${name}`).then((res) => {
+      if (!res.ok) throw new Error(`${name}: HTTP ${res.status}`);
+      return res.json();
+    }));
+  }
+  return cache.get(name);
 }
+
+export const loadBooks = () => load('books.json');
+export const loadWords = () => load('words.json');
+export const loadCovers = () => load('covers.json');   // ~700 KB with summaries: load lazily
+
+// Run fn once when el gets near the viewport. Used to defer heavy sections.
+export function whenNear(el, fn, margin = '600px') {
+  const io = new IntersectionObserver((entries) => {
+    if (entries.some((e) => e.isIntersecting)) { io.disconnect(); fn(); }
+  }, { rootMargin: margin });
+  io.observe(el);
+}
+
+export const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+export const goodreads = (id) => `https://www.goodreads.com/book/show/${encodeURIComponent(id)}`;
 
 // Shared palette, mirrored from style.css so charts and page stay in sync.
 export const theme = {

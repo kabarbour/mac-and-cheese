@@ -20,11 +20,14 @@ scripts/build_data.py      MASTER_FILE.xlsx -> data/books.json
 After `add_books.py` changes the master spreadsheet:
 
 ```bash
-python scripts/build_data.py                      # defaults to ~/Desktop/mac-and-cheese/data/MASTER_FILE.xlsx
-python scripts/build_data.py path/to/MASTER_FILE.xlsx
+pip install pandas openpyxl nltk
+python -m nltk.downloader wordnet stopwords     # once
+
+python scripts/build_data.py                    # defaults to ~/Desktop/mac-and-cheese/...
+python scripts/build_data.py path/to/MASTER_FILE.xlsx path/to/covers_thumb
 ```
 
-Commit the new `data/books.json` and Pages redeploys.
+It writes `data/books.json`, `data/words.json` (slot words, Sankey links, generator lookup), `data/covers.json`, and copies any new cover thumbnails into `assets/covers/`. Commit the results and Pages redeploys.
 
 ## Previewing locally
 
@@ -37,12 +40,14 @@ python -m http.server 8000
 
 ## Chart status
 
-| Chart | Section | Status |
+| Chart | Section | Module |
 |---|---|---|
-| Titles per year ("Is it waning?") | H4 | Ported (Plotly) |
-| Top 10 most-rated table | Background | Ported |
-| Slot machine | Top | Placeholder |
-| Bubble timeline | H1 | Ported (d3). Callout copy in `assets/js/charts/bubble-notes.js` |
-| Word frequency + Sankeys | H2 | Placeholder (d3-sankey) |
-| Cover timeline | H4 | Placeholder |
-| Title generator | Generator | Placeholder |
+| Slot machine | Top | `charts/slots.js` |
+| Top 10 most-rated table | Background | `main.js` |
+| Bubble timeline | H1 | `charts/bubble.js` (copy in `bubble-notes.js`) |
+| Top words per slot | H2 | `charts/wordtables.js` |
+| Sankeys, word 1→2 and 2→3 | H2 | `charts/sankey.js` |
+| Cover timeline | H4 | `charts/covers.js` |
+| Titles per year | H4 | `charts/waning.js` |
+| Title generator | Generator | `charts/generator.js` |
+| Semantics visualization | H2 | Placeholder (not designed yet) |
