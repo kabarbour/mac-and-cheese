@@ -1,0 +1,65 @@
+import { loadBooks, fmt, esc } from './data.js';
+import { initWaning } from './charts/waning.js';
+
+// ---------- Inline stats (e.g. "702 3-prong titles") ----------
+function fillStats(meta) {
+  document.querySelectorAll('[data-stat="count"]').forEach((el) => {
+    el.textContent = fmt.format(meta.count);
+  });
+}
+
+// ---------- Top 10 most-rated table ----------
+function renderTop10(books) {
+  const top = [...books].sort((a, b) => b.ratings - a.ratings).slice(0, 10);
+  const rows = top.map((b, i) => `
+    <tr>
+      <td class="muted">${i + 1}</td>
+      <td>${esc(b.title)}</td>
+      <td>${esc(b.author)}</td>
+      <td class="num">${b.year ?? ''}</td>
+      <td class="num">${b.rating != null ? b.rating.toFixed(2) : ''}</td>
+      <td class="num">${fmt.format(b.ratings)}</td>
+    </tr>`).join('');
+
+  document.getElementById('top10').innerHTML = `
+    <table class="data">
+      <thead><tr>
+        <th>#</th><th>Title</th><th>Author</th>
+        <th class="num">Year</th><th class="num">Rating</th><th class="num">Total Ratings</th>
+      </tr></thead>
+      <tbody>${rows}</tbody>
+    </table>`;
+}
+
+// ---------- Nav pill: highlight the section in view ----------
+function initNav() {
+  const links = [...document.querySelectorAll('.toc-nav a')];
+  const byId = new Map(links.map((a) => [a.getAttribute('href').slice(1), a]));
+  const io = new IntersectionObserver((entries) => {
+    entries.forEach((e) => {
+      if (!e.isIntersecting) return;
+      links.forEach((a) => a.classList.remove('active'));
+      byId.get(e.target.id)?.classList.add('active');
+    });
+  }, { rootMargin: '-40% 0px -55% 0px' });   // "active" = section crossing the middle band
+  byId.forEach((_, id) => {
+    const el = document.getElementById(id);
+    if (el) io.observe(el);
+  });
+}
+
+// ---------- Boot ----------
+initNav();
+
+loadBooks()
+  .then(({ meta, books }) => {
+    fillStats(meta);
+    renderTop10(books);
+    initWaning(books);
+  })
+  .catch((err) => {
+    console.error(err);
+    document.querySelectorAll('.chart-status').forEach((el) => {
+      el.textContent = "Couldn't load the data. Try refreshing.";
+    });
+  });

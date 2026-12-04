@@ -1,0 +1,345 @@
+/* =====================================================
+   A Spin of This and That: static site styles
+   Ported from static/romantasy.css (the Streamlit theme),
+   minus all the [data-testid] overrides we no longer need.
+   ===================================================== */
+
+:root {
+  --bg: #faf7f2;
+  --bg-alt: #f2ede6;          /* table stripes, chart surface accents */
+  --ink: #1c1917;
+  --ink-soft: #4a3f3a;
+  --ink-muted: #9e8e85;
+  --ink-faint: rgba(28, 25, 23, 0.4);
+  --rule: #e8ddd5;
+  --accent: #b5534a;
+  --accent-dark: #8c3d35;
+  --nav-bg: rgba(240, 232, 223, 0.95);
+  --nav-rule: #d4c5b8;
+
+  --serif: 'Playfair Display', Georgia, serif;
+  --sans: 'Inter', system-ui, -apple-system, sans-serif;
+
+  --col: 680px;      /* reading column */
+  --wide: 1040px;    /* charts break out wider than the text */
+}
+
+*,
+*::before,
+*::after { box-sizing: border-box; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 0.9375rem;
+  line-height: 1.65;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ========= LAYOUT ========= */
+.content {
+  max-width: var(--col);
+  margin-inline: auto;
+  padding-inline: max(1.25rem, 4vw);
+}
+
+/* Wide figures escape the reading column but stay centered */
+.wide {
+  max-width: var(--wide);
+  margin: 2rem auto;
+  padding-inline: max(1rem, 3vw);
+}
+
+section { padding-block: 0.5rem; }
+
+/* Offset anchor jumps so headings don't hug the viewport edge */
+section[id] { scroll-margin-top: 1.5rem; }
+
+/* ========= TYPOGRAPHY ========= */
+h1, h2, h3, h4 {
+  font-family: var(--serif);
+  color: var(--ink);
+  letter-spacing: -0.01em;
+}
+
+h1 {
+  font-size: clamp(2rem, 5vw, 3rem);
+  font-weight: 700;
+  line-height: 1.1;
+  margin: 2.5rem 0 0.75rem;
+  letter-spacing: -0.02em;
+}
+
+h2 {
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 1.2;
+  margin: 2rem 0 0.75rem;
+  letter-spacing: -0.02em;
+}
+
+h3 {
+  font-size: 1.2rem;
+  font-weight: 600;
+  font-style: italic;
+  color: #3d2b28;
+  margin: 1.75rem 0 0.5rem;
+}
+
+h4 {
+  font-size: 1rem;
+  font-weight: 600;
+  margin: 1.5rem 0 0.4rem;
+}
+
+p, li { margin: 0 0 0.85rem; }
+
+ul { padding-left: 1.25rem; margin: 0 0 1rem; }
+
+.subtitle {
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 1.15rem;
+  color: var(--ink-soft);
+  margin: 0 0 0.5rem;
+}
+
+.byline {
+  font-size: 0.8125rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+}
+
+.title-list {
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 1.1rem;
+  margin: 1.25rem 0;
+}
+.title-list p { margin: 0 0 0.35rem; }
+
+hr {
+  border: none;
+  border-top: 1px solid var(--rule);
+  margin: 2.5rem auto;
+  max-width: var(--col);
+}
+
+a {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+a:hover { color: var(--accent-dark); }
+
+blockquote {
+  border-left: 3px solid var(--rule);
+  padding-left: 1rem;
+  margin: 1.5rem 0;
+  color: var(--ink-soft);
+  font-style: italic;
+}
+blockquote cite {
+  display: block;
+  margin-top: 0.75rem;
+  font-style: normal;
+  font-size: 0.8125rem;
+}
+
+/* ========= FIGURES / IMAGES ========= */
+figure { margin: 1.5rem auto 2rem; text-align: center; }
+
+figure img {
+  width: 100%;
+  height: auto;
+  border-radius: 8px;
+}
+
+figcaption,
+.caption {
+  font-size: 0.75rem;
+  font-style: italic;
+  color: var(--ink-faint);
+  margin-top: 0.5rem;
+}
+figcaption a,
+.caption a { color: inherit; }
+
+/* ========= TABLES ========= */
+.table-wrap { overflow-x: auto; margin: 1rem 0 1.5rem; }
+
+table.data {
+  width: 100%;
+  border-collapse: collapse;
+  border: 1px solid var(--rule);
+  font-size: 0.8125rem;
+}
+table.data th {
+  background: var(--accent);
+  color: var(--bg);
+  font-weight: 500;
+  text-align: left;
+  padding: 0.35rem 0.6rem;
+}
+table.data td { padding: 0.3rem 0.6rem; }
+table.data tbody tr:nth-child(even) { background: var(--bg-alt); }
+table.data .num { text-align: right; white-space: nowrap; }
+table.data td.num { color: var(--ink-muted); }
+table.data .muted { color: var(--ink-muted); }
+
+/* ========= CHART SHELL ========= */
+.chart-card {
+  background: #fff;
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  padding: 1.25rem 1.25rem 0.75rem;
+}
+
+.chart-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.75rem 1.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.chart-title {
+  font-family: var(--serif);
+  font-size: 1.15rem;
+  font-weight: 700;
+  margin: 0;
+}
+.chart-sub {
+  font-size: 0.8125rem;
+  color: var(--ink-muted);
+  margin: 0.15rem 0 0;
+}
+
+.chart { width: 100%; height: 420px; }
+
+.chart-foot {
+  font-size: 0.75rem;
+  color: var(--ink-muted);
+  margin: 0.25rem 0 0.25rem;
+}
+
+/* Segmented toggle (filters sit in one row above the chart) */
+.segmented {
+  display: inline-flex;
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  padding: 3px;
+  background: var(--bg);
+}
+.segmented button {
+  font: 500 0.8125rem var(--sans);
+  color: var(--ink-muted);
+  background: transparent;
+  border: 0;
+  border-radius: 999px;
+  padding: 0.35rem 0.9rem;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+.segmented button:hover { color: var(--ink); }
+.segmented button[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--bg);
+}
+.segmented button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* "View the numbers" table under a chart */
+details.chart-table { margin-top: 0.5rem; font-size: 0.8125rem; }
+details.chart-table summary {
+  cursor: pointer;
+  color: var(--ink-muted);
+  padding: 0.35rem 0;
+}
+details.chart-table summary:hover { color: var(--ink); }
+details.chart-table .table-wrap { max-height: 320px; overflow-y: auto; }
+
+/* Loading + error states so a slow CDN never leaves a blank hole */
+.chart-status {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  color: var(--ink-muted);
+  font-size: 0.8125rem;
+}
+
+/* ========= PLACEHOLDERS (charts not ported yet) ========= */
+.placeholder {
+  border: 2px dashed var(--rule);
+  border-radius: 12px;
+  padding: 2.5rem 2rem;
+  text-align: center;
+  background: rgba(28, 25, 23, 0.02);
+  margin: 1.5rem 0;
+}
+.placeholder strong { display: block; margin-bottom: 0.35rem; font-size: 0.95rem; }
+.placeholder span { font-size: 0.8125rem; color: var(--ink-muted); }
+
+/* ========= RIGHT-SIDE NAV PILL ========= */
+.toc-nav {
+  position: fixed;
+  right: 1.1rem;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 50;
+  background: var(--nav-bg);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  border: 1px solid var(--nav-rule);
+  border-radius: 10px;
+  padding: 0.6rem 0.9rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+}
+.toc-nav a {
+  font-size: 0.65rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--ink-muted);
+  text-decoration: none;
+  white-space: nowrap;
+  padding: 0.15rem 0;
+  line-height: 1.4;
+  transition: color 0.15s;
+}
+.toc-nav a:hover,
+.toc-nav a.active { color: #2c1f14; }
+.toc-nav a.active { font-weight: 500; }
+.toc-nav b { font-weight: 500; }
+.toc-nav hr { margin: 0.2rem 0; border-top-color: var(--nav-rule); }
+
+/* The pill would sit on top of the text on narrow screens */
+@media (max-width: 1100px) {
+  .toc-nav { display: none; }
+}
+/* While the pill is visible, keep wide figures clear of it (pill is ~170px + gutter) */
+@media (min-width: 1101px) {
+  .wide { max-width: min(var(--wide), calc(100vw - 2 * 200px)); }
+}
+
+/* ========= FOOTER ========= */
+footer {
+  text-align: center;
+  font-size: 0.75rem;
+  color: var(--ink-faint);
+  padding: 1rem 0 3rem;
+}
+
+@media (max-width: 600px) {
+  .chart { height: 360px; }
+  .chart-card { padding: 1rem 0.75rem 0.5rem; }
+}
