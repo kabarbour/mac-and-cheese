@@ -29,18 +29,46 @@ export const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)
 
 export const goodreads = (id) => `https://www.goodreads.com/book/show/${encodeURIComponent(id)}`;
 
-// Shared palette, mirrored from style.css so charts and page stay in sync.
+// Page tokens, read from the CSS custom properties in style.css so there is one
+// source of truth: change a color there and the charts follow. Module scripts run
+// after the stylesheet has loaded, so these values are ready at import time.
+const css = getComputedStyle(document.documentElement);
+const token = (name) => css.getPropertyValue(name).trim();
+
 export const theme = {
-  bg: '#faf7f2',
-  surface: '#ffffff',
-  ink: '#1c1917',
-  inkSoft: '#4a3f3a',
-  inkMuted: '#9e8e85',
-  rule: '#e8ddd5',
-  grid: '#efe8e1',
-  accent: '#b5534a',
-  sans: 'Inter, system-ui, sans-serif',
-  serif: "'Playfair Display', Georgia, serif",
+  bg: token('--bg'),
+  bgAlt: token('--bg-alt'),
+  surface: token('--surface'),
+  ink: token('--ink'),
+  inkSoft: token('--ink-soft'),
+  inkMuted: token('--ink-muted'),
+  rule: token('--rule'),
+  grid: token('--grid'),
+  accent: token('--accent'),
+  sun: token('--sun'),
+  sans: token('--sans'),
+  display: token('--display'),
+};
+theme.serif = theme.display;   // older name, kept so existing chart code keeps working
+
+// '#rrggbb' + alpha -> 'rgba(...)', for fills and faint strokes derived from a token.
+export function alpha(hex, a) {
+  const n = parseInt(hex.replace('#', ''), 16);
+  return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${a})`;
+}
+
+// Genre colors, in legend order, from the --cat-* tokens. Checked against white on ALL
+// pairs (the bubble chart can put any two genres side by side). Fantasy stays red
+// because the copy says "so does the red".
+const GENRES = ['Fantasy', 'General Fiction', 'Romance', 'Mystery', 'Paranormal', 'Historical Romance', 'Dark Romance'];
+export const catColors = [1, 2, 3, 4, 5, 6, 7].map((i) => token(`--cat-${i}`));   // --cat-1..7 in style.css
+export const genreColors = Object.fromEntries(GENRES.map((g, i) => [g, catColors[i]]));
+export const genreFallback = '#9a95b8';
+
+// Sankey node families: slot-1 words in the reds, slot-2/3 words in teal and indigo.
+export const sankeyColors = {
+  left: ['#d02b27', '#ff6a4d', '#b81f1c', '#f04a3a'],
+  right: ['#0aa5a8', '#3842c1', '#0b8f92', '#5560d6'],
 };
 
 export const fmt = new Intl.NumberFormat('en-US');

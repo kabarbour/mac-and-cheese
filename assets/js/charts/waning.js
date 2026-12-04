@@ -2,7 +2,7 @@
 // Fills the H3 placeholder from website.py ("line chart showing publication
 // counts over time, with 2024-2026 trend + data reliability caveat").
 
-import { theme, fmt, esc } from '../data.js';
+import { theme, fmt, esc, alpha } from '../data.js';
 
 const EL = 'waning-chart';
 const YEAR_START = 2000;
@@ -60,14 +60,14 @@ function buildFigure(rows, narrow) {
     {
       x: x.slice(0, cut + 1), y: y.slice(0, cut + 1),
       type: 'scatter', mode: 'lines', line,
-      fill: 'tozeroy', fillcolor: 'rgba(181, 83, 74, 0.10)',
+      fill: 'tozeroy', fillcolor: alpha(theme.accent, 0.10),
       hoverinfo: 'skip',
     },
     // Dotted continuation for the partial years (shares the 2024 point so the line connects)
     {
       x: x.slice(cut), y: y.slice(cut),
       type: 'scatter', mode: 'lines', line: { ...line, dash: 'dot' },
-      fill: 'tozeroy', fillcolor: 'rgba(181, 83, 74, 0.10)',
+      fill: 'tozeroy', fillcolor: alpha(theme.accent, 0.10),
       hoverinfo: 'skip',
     },
     // One marker per year carries the hover, so the shared 2024 point isn't reported twice
@@ -84,7 +84,7 @@ function buildFigure(rows, narrow) {
     {
       type: 'rect', layer: 'below', xref: 'x', yref: 'paper',
       x0: PARTIAL_FROM - 0.5, x1: YEAR_END + 0.5, y0: 0, y1: 1,
-      fillcolor: 'rgba(28, 25, 23, 0.045)', line: { width: 0 },
+      fillcolor: alpha(theme.ink, 0.045), line: { width: 0 },
     },
     ...EVENTS.map((e) => ({
       type: 'line', layer: 'below', xref: 'x', yref: 'paper',
@@ -115,7 +115,7 @@ function buildFigure(rows, narrow) {
       showarrow: true, arrowhead: 0, arrowwidth: 1, arrowcolor: theme.inkSoft,
       ax: narrow ? -50 : -72, ay: 26,
       font: { family: theme.sans, size: 12, color: theme.ink },
-      bgcolor: 'rgba(255,255,255,0.85)', borderpad: 2,
+      bgcolor: alpha(theme.surface, 0.85), borderpad: 2,
     },
   ];
 
