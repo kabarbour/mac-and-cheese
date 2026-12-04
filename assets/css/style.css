@@ -29,6 +29,18 @@
   /* One display face, one text face. Only the weights loaded in index.html are used. */
   --display: 'Bricolage Grotesque', system-ui, sans-serif;   /* 500, 700, 800 */
   --sans: 'DM Sans', system-ui, -apple-system, sans-serif;     /* 400, 500, 700 + italic 400 */
+  --serif: var(--display);   /* old name, kept so older rules still resolve */
+
+  /* Categorical chart palette, fixed order (slot 1 = Fantasy ... slot 7 = Dark Romance).
+     Validated against white, all pairs: protan/deutan dE >= 8, normal dE >= 15.
+     cat-2 and cat-6 are under 3:1 on white, so charts using them need labels or a legend. */
+  --cat-1: #9f0d28;   /* crimson */
+  --cat-2: #04abaf;   /* teal */
+  --cat-3: #c81b8a;   /* magenta */
+  --cat-4: #3842c1;   /* indigo */
+  --cat-5: #915fdc;   /* violet */
+  --cat-6: #b29845;   /* gold */
+  --cat-7: #d0510b;   /* orange */
 
   --col: 680px;      /* reading column */
   --wide: 1040px;    /* charts break out wider than the text */

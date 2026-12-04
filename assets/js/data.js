@@ -57,20 +57,12 @@ export function alpha(hex, a) {
   return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${a})`;
 }
 
-// Genre colors, in legend order. Checked with the dataviz palette validator against
-// white, ALL pairs (the bubble chart can put any two genres side by side):
-// protan/deutan dE >= 8, normal-vision dE >= 15. Fantasy stays red because the copy
-// says "so does the red". Teal and gold sit under 3:1 on white, so they always ship
-// with the legend and hover labels.
-export const genreColors = {
-  'Fantasy': '#9f0d28',
-  'General Fiction': '#04abaf',
-  'Romance': '#c81b8a',
-  'Mystery': '#3842c1',
-  'Paranormal': '#915fdc',
-  'Historical Romance': '#b29845',
-  'Dark Romance': '#d0510b',
-};
+// Genre colors, in legend order, from the --cat-* tokens. Checked against white on ALL
+// pairs (the bubble chart can put any two genres side by side). Fantasy stays red
+// because the copy says "so does the red".
+const GENRES = ['Fantasy', 'General Fiction', 'Romance', 'Mystery', 'Paranormal', 'Historical Romance', 'Dark Romance'];
+export const catColors = [1, 2, 3, 4, 5, 6, 7].map((i) => token(`--cat-${i}`));   // --cat-1..7 in style.css
+export const genreColors = Object.fromEntries(GENRES.map((g, i) => [g, catColors[i]]));
 export const genreFallback = '#9a95b8';
 
 // Sankey node families: slot-1 words in the reds, slot-2/3 words in teal and indigo.
