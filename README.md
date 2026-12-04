@@ -27,7 +27,7 @@ python scripts/build_data.py                    # defaults to ~/Desktop/mac-and-
 python scripts/build_data.py path/to/MASTER_FILE.xlsx path/to/covers_thumb
 ```
 
-It writes `data/books.json`, `data/words.json` (slot words, Sankey links, generator lookup), `data/covers.json`, and copies any new cover thumbnails into `assets/covers/`. Commit the results and Pages redeploys.
+It writes `data/books.json`, `data/words.json` (slot words, Sankey links, generator lookup, theme-tagged word counts), `data/covers.json`, and copies any new cover thumbnails into `assets/covers/`. Commit the results and Pages redeploys.
 
 ## Previewing locally
 
@@ -50,4 +50,4 @@ python -m http.server 8000
 | Cover timeline | H4 | `charts/covers.js` |
 | Titles per year | H4 | `charts/waning.js` |
 | Title generator | Generator | `charts/generator.js` |
-| Semantics visualization | H2 | Placeholder (not designed yet) |
+| Formula by theme, word triangle | H2 Semantics | `charts/semantics.js` (theme tags in `scripts/themes.py`) |

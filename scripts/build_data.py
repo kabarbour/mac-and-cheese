@@ -153,7 +153,17 @@ def build_words(df: pd.DataFrame):
         ]
         return sorted(links, key=lambda l: -l["value"])
 
+    # Semantics charts: every word with its slot 1/2/3 counts (all genres) + theme
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from themes import label_theme
+    vocab = set().union(*pos_all)
+    semantics = sorted(
+        ([w.title(), label_theme(w), pos_all[0][w], pos_all[1][w], pos_all[2][w]] for w in vocab),
+        key=lambda r: (-(r[2] + r[3] + r[4]), r[0]),
+    )
+
     return {
+        "semantics": semantics,   # [word, theme, slot1, slot2, slot3], most used first
         "top": [[[w.title(), c] for w, c in ranked(d)[:SLOT_TOP]] for d in pos_all],
         "slots": [[[w.title(), c] for w, c in ranked(d)] for d in pos_fan],
         "sankey": [sankey(pairs[0]), sankey(pairs[1])],

@@ -210,10 +210,22 @@
 
     <h3>Semantics</h3>
 
-    <div class="placeholder">
-      <strong>[ Semantics visualization: TBD ]</strong>
-      <span>Typographic breakdown: A [POWER] of [FORCE] and [RUIN]. Thematic clustering per slot position.</span>
-    </div>
+  </section>
+
+  <div class="wide">
+    <figure class="chart-card" id="sem-formula-card">
+      <div class="chart-head">
+        <div>
+          <p class="chart-title">The formula, by theme</p>
+          <p class="chart-sub">Every 3-prong title sorted by what kind of word fills each slot. Click a block to drop its top word into the title.</p>
+        </div>
+      </div>
+      <div id="sem-formula"><div class="chart-status">Loading chart...</div></div>
+      <p class="chart-foot">All genres. Themes are hand-tagged word lists; Other covers story words (song, dance, game), creatures, people and anything untagged.</p>
+    </figure>
+  </div>
+
+  <section class="content">
 
     <!-- Draft notes carried over from website.py; still in outline form -->
     <p>A [POWER] of [FORCE] and [RUIN]</p>
@@ -236,6 +248,27 @@
       <li>Shadow, ruin</li>
     </ul>
     <p>Built in narrative of oppressive forces causing tension between good and bad, light and dark, flesh and bone</p>
+  </section>
+
+  <div class="wide">
+    <figure class="chart-card" id="sem-triangle-card">
+      <div class="chart-head">
+        <div>
+          <p class="chart-title">Which words switch slots?</p>
+          <p class="chart-sub">The 40 most used words. Each corner is a slot: a word sits closer to the slots it shows up in most. Bigger dot, more titles.</p>
+        </div>
+      </div>
+      <div id="sem-triangle"><div class="chart-status">Loading chart...</div></div>
+      <p class="chart-foot">All genres. Words on the bottom edge never show up in slot 1. Words with 95% or more of their uses in one slot are listed by that corner.</p>
+      <details class="chart-table">
+        <summary>View the numbers</summary>
+        <div class="table-wrap" id="sem-tri-table"></div>
+      </details>
+    </figure>
+  </div>
+
+  <section class="content">
+
     <p>Which 'cross' the slot barrier the most?</p>
     <p>Slot 1 is generally pretty locked: most popular slot 1 words don't frequently appear in slots 2 or 3</p>
     <ul>

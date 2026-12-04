@@ -6,6 +6,7 @@ import { initWordTables } from './charts/wordtables.js';
 import { initSankeys } from './charts/sankey.js';
 import { initCovers } from './charts/covers.js';
 import { initGenerator } from './charts/generator.js';
+import { initSemantics } from './charts/semantics.js';
 
 // ---------- Inline stats (e.g. "702 3-prong titles") ----------
 function fillStats(meta) {
@@ -89,10 +90,11 @@ loadWords()
     initWordTables(words);
     initSankeys(words);
     initGenerator(words);
+    initSemantics(words);
   })
   .catch((err) => {
     console.error(err);
-    document.querySelectorAll('.sankey .chart-status').forEach((el) => {
+    document.querySelectorAll('.sankey .chart-status, #sem-formula .chart-status, #sem-triangle .chart-status').forEach((el) => {
       el.textContent = "Couldn't load the word data. Try refreshing.";
     });
   });
