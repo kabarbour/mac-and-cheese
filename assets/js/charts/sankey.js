@@ -1,15 +1,15 @@
 // Word-connection Sankeys (H2): slot 1 -> 2 and slot 2 -> 3, fantasy titles,
 // pairs with 3+ titles. Ported from site/sankey_template_embed.html (d3-sankey).
 
-import { esc } from '../data.js';
+import { esc, sankeyColors } from '../data.js';
 
 // Draw at the container's real pixel width (min 600) so labels stay at 13px.
 // On phones the chart scrolls sideways instead of shrinking the text to ~5px.
 const MIN_W = 600;
 
-// Left nodes: dusty rose family. Right nodes: warm taupe family. (Kaitlyn's originals)
-const LEFT = ['#c17b74', '#b5534a', '#d4956b', '#c98a6a', '#bf7068', '#d4a896', '#a8604e', '#c9907a', '#bf6860', '#d4c0a0'];
-const RIGHT = ['#8c6b5a', '#7a5a4a', '#a07860', '#967060', '#8a6050', '#b09080', '#6a4a3a', '#906858', '#a08070', '#c0a888'];
+// Left nodes: red family. Right nodes: teal/indigo family. Set in data.js.
+const LEFT = sankeyColors.left;
+const RIGHT = sankeyColors.right;
 
 function toGraph(links) {
   const nodes = [];

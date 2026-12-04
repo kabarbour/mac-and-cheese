@@ -8,7 +8,7 @@
 // - Compact mode under 720px: smaller bubbles, shorter bands, no callouts
 //   (they need ~200px of side room that a phone doesn't have).
 
-import { theme, fmt, esc } from '../data.js';
+import { theme, fmt, esc, alpha, genreColors, genreFallback } from '../data.js';
 import { HIGHLIGHTS, YEAR_NOTES } from './bubble-notes.js';
 
 const YEAR_START = 2000;
@@ -16,17 +16,9 @@ const YEAR_END = 2026;
 const GAP = 4;
 const LINE_H = 17;
 
-// Kaitlyn's original genre colors, in legend order.
-const COLORS = {
-  'Fantasy': '#C75B5B',
-  'General Fiction': '#7B9E87',
-  'Romance': '#E8A0B0',
-  'Mystery': '#4A90A4',
-  'Paranormal': '#9B7BB4',
-  'Historical Romance': '#D4B483',
-  'Dark Romance': '#8B5E3C',
-};
-const FALLBACK = '#aaaaaa';
+// Genre colors live in data.js (colorblind-checked palette shared by all charts).
+const COLORS = genreColors;
+const FALLBACK = genreFallback;
 
 // Seeded PRNG so the layout is identical on every load and every browser
 function makeLCG(seed) {
@@ -126,7 +118,7 @@ export function initBubble(allBooks) {
     svg.append('line')
       .attr('x1', L.LPAD).attr('y1', L.TPAD - 10)
       .attr('x2', L.LPAD).attr('y2', TOTAL_H - L.BPAD + 10)
-      .attr('stroke', 'rgba(0,0,0,.08)');
+      .attr('stroke', alpha(theme.ink, .08));
 
     const allNodes = [];
     const circlesG = svg.append('g');
@@ -142,16 +134,16 @@ export function initBubble(allBooks) {
         const sepY = cy - h / 2 - GAP / 2;
         svg.append('line')
           .attr('x1', L.LPAD).attr('y1', sepY).attr('x2', W - L.RPAD).attr('y2', sepY)
-          .attr('stroke', 'rgba(0,0,0,.07)').attr('stroke-width', 0.5);
+          .attr('stroke', alpha(theme.ink, .07)).attr('stroke-width', 0.5);
       }
 
       svg.append('text')
         .attr('x', L.LPAD - 10).attr('y', cy)
         .attr('dominant-baseline', 'middle').attr('text-anchor', 'end')
-        .style('font-family', theme.serif)
+        .style('font-family', theme.display)
         .style('font-size', has ? `${L.yearFont}px` : '12px')
         .style('font-weight', 700)
-        .style('fill', has ? theme.accent : 'rgba(0,0,0,.12)')
+        .style('fill', has ? theme.accent : alpha(theme.ink, .12))
         .text(year);
 
       if (!has) continue;
@@ -160,7 +152,7 @@ export function initBubble(allBooks) {
         .attr('x', L.LPAD - 10).attr('y', cy + (L.compact ? 16 : 20))
         .attr('dominant-baseline', 'middle').attr('text-anchor', 'end')
         .style('font-family', theme.sans).style('font-size', '11px')
-        .style('fill', 'rgba(28,25,23,.4)')
+        .style('fill', alpha(theme.ink, .4))
         .text(`${band.length} book${band.length === 1 ? '' : 's'}`);
 
       const rng = makeLCG(year * 37 + 13);
@@ -192,18 +184,18 @@ export function initBubble(allBooks) {
       .attr('cx', (d) => d.x).attr('cy', (d) => d.y).attr('r', (d) => d.r)
       .attr('fill', (d) => COLORS[d.genre] || FALLBACK)
       .attr('opacity', (d) => (hl(d) ? 1 : 0.72))
-      .attr('stroke', (d) => (hl(d) ? '#fff' : 'none'))
+      .attr('stroke', (d) => (hl(d) ? theme.surface : 'none'))
       .attr('stroke-width', (d) => (hl(d) ? 1.5 : 0))
       .style('cursor', 'pointer')
       .on('pointerenter', function (e, d) {
-        d3.select(this).attr('opacity', 1).attr('stroke', '#fff').attr('stroke-width', 1.5);
+        d3.select(this).attr('opacity', 1).attr('stroke', theme.surface).attr('stroke-width', 1.5);
         showTip(e, d);
       })
       .on('pointermove', moveTip)
       .on('pointerleave', function (e, d) {
         d3.select(this)
           .attr('opacity', hl(d) ? 1 : 0.72)
-          .attr('stroke', hl(d) ? '#fff' : 'none')
+          .attr('stroke', hl(d) ? theme.surface : 'none')
           .attr('stroke-width', hl(d) ? 1.5 : 0);
         hideTip();
       });
@@ -215,7 +207,7 @@ export function initBubble(allBooks) {
       .attr('x', L.LPAD + BUBBLE_W / 2).attr('y', TOTAL_H - 24)
       .attr('text-anchor', 'middle')
       .style('font-family', theme.sans).style('font-size', '10px')
-      .style('fill', 'rgba(28,25,23,.4)')
+      .style('fill', alpha(theme.ink, .4))
       .text(`3-prong titles in the dataset, ${YEAR_START}–${YEAR_END} · ${L.compact ? 'tap' : 'hover'} any circle for details`);
   }
 
@@ -281,7 +273,7 @@ function drawAnnotations(svg, allNodes, bandCY, W, L, BUBBLE_W) {
   }
 
   const g = svg.append('g').attr('pointer-events', 'none');
-  const ink = '#1c1917';
+  const ink = theme.ink;
   const labelGroups = [];
   // Cream halo behind label text so it stays readable where it crosses a bubble
   const halo = (t) => t.attr('stroke', theme.bg).attr('stroke-width', 4)
@@ -331,9 +323,9 @@ function drawAnnotations(svg, allNodes, bandCY, W, L, BUBBLE_W) {
     const offsetY = -((lines.length - 1) * LINE_H) / 2;
 
     g.append('line').attr('x1', edgeX).attr('y1', cy).attr('x2', tipX).attr('y2', cy)
-      .attr('stroke', '#5a3a30').attr('stroke-width', 1.5).attr('opacity', 0.7);
+      .attr('stroke', theme.inkSoft).attr('stroke-width', 1.5).attr('opacity', 0.7);
     g.append('line').attr('x1', edgeX).attr('y1', cy - 7).attr('x2', edgeX).attr('y2', cy + 7)
-      .attr('stroke', '#5a3a30').attr('stroke-width', 1.5).attr('opacity', 0.7);
+      .attr('stroke', theme.inkSoft).attr('stroke-width', 1.5).attr('opacity', 0.7);
     const tg = g.append('g');
     labelGroups.push(tg);
     lines.forEach((ln, i) => {
@@ -341,7 +333,7 @@ function drawAnnotations(svg, allNodes, bandCY, W, L, BUBBLE_W) {
         .attr('x', textX).attr('y', cy + offsetY + i * LINE_H)
         .attr('dominant-baseline', 'middle').attr('text-anchor', anchor)
         .style('font-family', theme.sans).style('font-size', '15px')
-        .style('fill', '#2a1a14').style('opacity', 0.9)
+        .style('fill', theme.ink).style('opacity', 0.9)
         .text(ln);
     });
   }
@@ -367,7 +359,7 @@ function drawLegends(svg, allNodes, rScale, maxRev, L) {
   const legG = svg.append('g').attr('transform', `translate(${x0},14)`);
 
   const cap = (sel, t) => sel.style('font-family', theme.sans).style('font-size', '8.5px')
-    .style('font-weight', 500).style('fill', 'rgba(28,25,23,.45)').style('letter-spacing', '.1em').text(t);
+    .style('font-weight', 500).style('fill', alpha(theme.ink, .45)).style('letter-spacing', '.1em').text(t);
 
   cap(legG.append('text'), 'GENRE');
   present.forEach(([genre, color], i) => {
@@ -375,7 +367,7 @@ function drawLegends(svg, allNodes, rScale, maxRev, L) {
     const ry = 14 + Math.floor(i / cols) * 17;
     legG.append('circle').attr('cx', rx + 5).attr('cy', ry).attr('r', 4.5).attr('fill', color).attr('opacity', 0.85);
     legG.append('text').attr('x', rx + 14).attr('y', ry + 4)
-      .style('font-family', theme.sans).style('font-size', '10px').style('fill', 'rgba(28,25,23,.7)')
+      .style('font-family', theme.sans).style('font-size', '10px').style('fill', alpha(theme.ink, .7))
       .text(genre);
   });
 
@@ -391,9 +383,9 @@ function drawLegends(svg, allNodes, rScale, maxRev, L) {
     const r = rScale(rev);
     sx += r;
     svg.append('circle').attr('cx', sx).attr('cy', baseline - r).attr('r', r)
-      .attr('fill', 'none').attr('stroke', 'rgba(28,25,23,.32)').attr('stroke-width', 0.8);
+      .attr('fill', 'none').attr('stroke', alpha(theme.ink, .32)).attr('stroke-width', 0.8);
     svg.append('text').attr('x', sx).attr('y', baseline + 12).attr('text-anchor', 'middle')
-      .style('font-family', theme.sans).style('font-size', '9px').style('fill', 'rgba(28,25,23,.5)')
+      .style('font-family', theme.sans).style('font-size', '9px').style('fill', alpha(theme.ink, .5))
       .text(lbl);
     sx += r + 14;
   }

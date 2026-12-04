@@ -29,18 +29,54 @@ export const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)
 
 export const goodreads = (id) => `https://www.goodreads.com/book/show/${encodeURIComponent(id)}`;
 
-// Shared palette, mirrored from style.css so charts and page stay in sync.
+// Page tokens, read from the CSS custom properties in style.css so there is one
+// source of truth: change a color there and the charts follow. Module scripts run
+// after the stylesheet has loaded, so these values are ready at import time.
+const css = getComputedStyle(document.documentElement);
+const token = (name) => css.getPropertyValue(name).trim();
+
 export const theme = {
-  bg: '#faf7f2',
-  surface: '#ffffff',
-  ink: '#1c1917',
-  inkSoft: '#4a3f3a',
-  inkMuted: '#9e8e85',
-  rule: '#e8ddd5',
-  grid: '#efe8e1',
-  accent: '#b5534a',
-  sans: 'Inter, system-ui, sans-serif',
-  serif: "'Playfair Display', Georgia, serif",
+  bg: token('--bg'),
+  bgAlt: token('--bg-alt'),
+  surface: token('--surface'),
+  ink: token('--ink'),
+  inkSoft: token('--ink-soft'),
+  inkMuted: token('--ink-muted'),
+  rule: token('--rule'),
+  grid: token('--grid'),
+  accent: token('--accent'),
+  sun: token('--sun'),
+  sans: token('--sans'),
+  display: token('--display'),
+};
+theme.serif = theme.display;   // older name, kept so existing chart code keeps working
+
+// '#rrggbb' + alpha -> 'rgba(...)', for fills and faint strokes derived from a token.
+export function alpha(hex, a) {
+  const n = parseInt(hex.replace('#', ''), 16);
+  return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${a})`;
+}
+
+// Genre colors, in legend order. Checked with the dataviz palette validator against
+// white, ALL pairs (the bubble chart can put any two genres side by side):
+// protan/deutan dE >= 8, normal-vision dE >= 15. Fantasy stays red because the copy
+// says "so does the red". Teal and gold sit under 3:1 on white, so they always ship
+// with the legend and hover labels.
+export const genreColors = {
+  'Fantasy': '#9f0d28',
+  'General Fiction': '#04abaf',
+  'Romance': '#c81b8a',
+  'Mystery': '#3842c1',
+  'Paranormal': '#915fdc',
+  'Historical Romance': '#b29845',
+  'Dark Romance': '#d0510b',
+};
+export const genreFallback = '#9a95b8';
+
+// Sankey node families: slot-1 words in the reds, slot-2/3 words in teal and indigo.
+export const sankeyColors = {
+  left: ['#d02b27', '#ff6a4d', '#b81f1c', '#f04a3a'],
+  right: ['#0aa5a8', '#3842c1', '#0b8f92', '#5560d6'],
 };
 
 export const fmt = new Intl.NumberFormat('en-US');
