@@ -11,7 +11,7 @@
 //   .chart-card shell, HTML legend (.sem-legend), white sticker tooltip
 //   (.sem-tip), ink outlines. All colors and fonts come from data.js tokens.
 
-import { theme, fmt, esc, alpha, genreColors, genreFallback } from '../data.js';
+import { theme, fmt, esc, alpha, popGenreColors, genreFallback } from '../data.js';
 import { CARD, HIGHLIGHTS, YEAR_NOTES } from './bubble-notes.js';
 
 const YEAR_START = 2000;
@@ -19,8 +19,8 @@ const YEAR_END = 2026;
 const GAP = 4;
 const LINE_H = 17;
 
-// Genre colors live in data.js (colorblind-checked palette shared by all charts).
-const COLORS = genreColors;
+// Lighter "pop" genre palette (--pop-* in style.css, colorblind-checked on all pairs).
+const COLORS = popGenreColors;
 const FALLBACK = genreFallback;
 
 // Seeded PRNG so the layout is identical on every load and every browser
@@ -43,9 +43,10 @@ function layoutFor(W) {
 // Size-legend samples (reviews, label)
 const SIZE_SAMPLES = [[1000, '1K'], [50000, '50K'], [200000, '200K']];
 
-// Bubble look. Resting bubbles are slightly see-through so overlaps read; called-out
-// and hovered ones go solid with the theme's ink outline.
-const FILL_OPACITY = 0.82;
+// Bubble look. The pop colors are light, so every bubble carries a thin ink outline
+// (that's what separates yellow/lime from the white card); called-out and hovered
+// bubbles get a heavier one.
+const FILL_OPACITY = 1;
 const ringOn = (sel, w) => sel.attr('fill-opacity', 1).attr('stroke', theme.ink).attr('stroke-width', w);
 
 function bandBase(n) {
@@ -208,8 +209,8 @@ export function initBubble(allBooks) {
     const hl = (d) => !L.compact && !!HIGHLIGHTS[d.title];
     const rest = (sel) => sel
       .attr('fill-opacity', (d) => (hl(d) ? 1 : FILL_OPACITY))
-      .attr('stroke', (d) => (hl(d) ? theme.ink : theme.surface))
-      .attr('stroke-width', (d) => (hl(d) ? 1.5 : 0.75));
+      .attr('stroke', theme.ink)
+      .attr('stroke-width', (d) => (hl(d) ? 2.25 : 1));
     circlesG.selectAll('circle')
       .data(allNodes)
       .join('circle')
@@ -218,7 +219,7 @@ export function initBubble(allBooks) {
       .call(rest)
       .style('cursor', 'pointer')
       .on('pointerenter', function (e, d) {
-        d3.select(this).raise().call(ringOn, 2.5);
+        d3.select(this).raise().call(ringOn, 3);
         showTip(e, d);
       })
       .on('pointermove', moveTip)

@@ -42,6 +42,17 @@
   --cat-6: #b29845;   /* gold */
   --cat-7: #d0510b;   /* orange */
 
+  /* Lighter "pop" genre palette for the bubble timeline only (same genre order as --cat).
+     All pairs: normal dE >= 19, protan/deutan/tritan dE >= 13. Too light to stand alone on
+     white, so every bubble gets an ink outline. */
+  --pop-1: #ff4f9a;   /* hot pink (Fantasy) */
+  --pop-2: #1fc7c1;   /* teal */
+  --pop-3: #ffc93c;   /* sun yellow */
+  --pop-4: #6f7dff;   /* periwinkle */
+  --pop-5: #b98cff;   /* lavender */
+  --pop-6: #8fd16a;   /* lime */
+  --pop-7: #ff8a3d;   /* tangerine */
+
   --col: 680px;      /* reading column */
   --wide: 1040px;    /* charts break out wider than the text */
 }
