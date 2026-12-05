@@ -38,6 +38,11 @@ COVERS_DIR = ROOT / "assets" / "covers"
 LEADING_ARTICLES = re.compile(r"^(a|an|the)\s+", re.IGNORECASE)
 PATTERN_OF = re.compile(r"^(.*?)\s+of\s+(.*?)\s+(?:and|&)\s+(.*?)$", re.IGNORECASE)
 PATTERN_SO = re.compile(r"^(?:A|The)?\s*(.*?)\s+(?:So|This)\s+(.*?)\s+(?:and|&)\s+(.*?)$", re.IGNORECASE)
+# Code 14, the mirrored shape: "The Wolf and the Crown of Blood" -> wolf / crown / blood (reading order)
+PATTERN_AND_THE = re.compile(r"^(.*?)\s+(?:and|&)\s+the\s+(.*?)\s+of\s+(?:the\s+)?(.*?)$", re.IGNORECASE)
+
+# Structure codes that count as 3-prong. Keep in step with add_books.py / pipeline/titles.py.
+THREE_PRONG_CODES = [1, 2, 3, 4, 5, 14]
 SANKEY_MIN = 3        # pairs need at least this many titles to show in a Sankey
 SANKEY_BOOKS = 15     # tooltip shows up to this many titles per link
 SLOT_TOP = 10         # rows in each "top words" table
@@ -96,7 +101,8 @@ def build_books(df: pd.DataFrame) -> dict:
 def split_slots(title, code, clean_word):
     """'A Court of Thorns and Roses' -> ('court', 'thorn', 'rose'), or None."""
     t = title.split(":")[0].strip() if isinstance(title, str) else ""
-    m = (PATTERN_OF if code in (1, 2) else PATTERN_SO).match(t)
+    pattern = {1: PATTERN_OF, 2: PATTERN_OF, 3: PATTERN_SO, 4: PATTERN_SO, 14: PATTERN_AND_THE}.get(code)
+    m = pattern.match(t) if pattern else None     # code 5 has four slots: left out of slot charts
     return tuple(clean_word(w) for w in m.groups()) if m else None
 
 
@@ -116,7 +122,7 @@ def build_words(df: pd.DataFrame):
         w = lemma.lemmatize(LEADING_ARTICLES.sub("", w.strip()).lower())
         return w if w and w not in stop else None
 
-    df = df[df["structure_code"].isin([1, 2, 3, 4])].sort_values("total_ratings", ascending=False)
+    df = df[df["structure_code"].isin(THREE_PRONG_CODES)].sort_values("total_ratings", ascending=False)
 
     pos_all = [defaultdict(int) for _ in range(3)]     # top-words tables (all genres)
     pos_fan = [defaultdict(int) for _ in range(3)]     # slot machine + generator (fantasy)
@@ -191,7 +197,7 @@ def build_covers(df: pd.DataFrame, thumbs: Path | None):
     for f in COVERS_DIR.glob("*.jpg"):
         by_id.setdefault(f.stem.split("_", 1)[0], f.stem)
 
-    fan = df[(df["main_genre"] == "Fantasy") & df["structure_code"].isin([1, 2, 3, 4])]
+    fan = df[(df["main_genre"] == "Fantasy") & df["structure_code"].isin(THREE_PRONG_CODES)]
     covers = []
     for r in fan.itertuples(index=False):
         stem = by_id.get(str(r.goodreads_ID))
