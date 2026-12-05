@@ -28,5 +28,5 @@ export const YEAR_NOTES = {
   2022: 'Late-to-the-party era\nin full swing:\nmany unique titles,\nfew break out.',
   2023: 'The highest number of\nunique titles in the dataset.\n\nNone stand out significantly.',
   2024: '3-Prong titles begin declining.\nEarly signs of a waning trend?',
-  2026: 'Incredible decline in titles.\nUpcoming ACOTAR Release Announced.',
+  2026: 'Incredible decline in titles.\n\nACOTAR #6, A Court of\nSplintered Harmony (Oct 2026).\nACOTAR #7, A Court of\nForgotten Melody (Jan 2027).',
 };
