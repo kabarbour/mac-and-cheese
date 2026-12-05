@@ -86,6 +86,7 @@ function render(card, covers) {
   }
 
   // ----- publishing key + spotlight filter -----
+  strip.classList.toggle('has-pub', hasPub);   // wider gaps so the outside rings fit
   if (hasPub && intro) {
     const counts = { self: 0, trad: 0, unknown: 0, none: 0 };
     covers.forEach((c) => { counts[pubOf(c) ?? 'none'] += 1; });

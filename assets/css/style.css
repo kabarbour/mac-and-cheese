@@ -671,28 +671,36 @@ details.chart-table .table-wrap { max-height: 320px; overflow-y: auto; }
   overflow: hidden;
 }
 .cv-cover img { display: block; width: 77px; height: 118px; object-fit: cover; }
-/* Publishing ring: colored band inside an ink frame, so yellow/teal still read on white.
-   Solid = confirmed, dashed = likely. No --pub (data not in yet) = plain cover, as before. */
-.cv-cover[data-pub] { position: relative; box-shadow: 0 0 0 1.5px var(--ink), 3px 3px 0 0.5px var(--ink); }
+/* Publishing ring: drawn OUTSIDE the cover, on the white strip, so the art stays clean.
+   Solid = confirmed, dashed = likely. A hairline ink edge (stacked drop-shadows) keeps the
+   yellow and teal readable on white. No data-pub (data not in yet) = plain cover, as before. */
+.cv-cover { overflow: visible; position: relative; }
+.cv-cover img { border-radius: 4px; }
 .cv-cover[data-pub]::after {
   content: '';
   position: absolute;
-  inset: 0;
-  border: 4px solid var(--pub);
-  border-radius: 4px;
+  inset: -6px;
+  border: 3px solid var(--pub);
+  border-radius: 8px;
   pointer-events: none;
+  filter: drop-shadow(0.6px 0 0 var(--ink)) drop-shadow(-0.6px 0 0 var(--ink))
+          drop-shadow(0 0.6px 0 var(--ink)) drop-shadow(0 -0.6px 0 var(--ink));
 }
 .cv-cover[data-conf="likely"]::after { border-style: dashed; }
+.cv-strip.has-pub .cv-grid { gap: 24px; }
+.cv-strip.has-pub { padding-top: 1.5rem; padding-left: 1.75rem; }
 .cv-cover { transition: transform 0.2s, box-shadow 0.2s, opacity 0.25s, filter 0.25s; }
 .cv-strip.is-filtered .cv-cover:not(.is-match) { opacity: 0.22; filter: grayscale(1); }
 .cv-strip.is-filtered .cv-cover:not(.is-match):hover { opacity: 0.6; }
 .cv-cover:hover, .cv-cover:focus-visible, .cv-cover.active {
   transform: scale(1.06);
-  box-shadow: 0 0 0 1.5px var(--ink), 4px 4px 0 1px var(--ink);
+  box-shadow: 4px 4px 0 var(--ink);
   outline: none;
   z-index: 1;
 }
-.cv-cover.active { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent), 5px 5px 0 3px var(--ink); }
+.cv-cover.active { box-shadow: 0 0 0 3px var(--accent), 4px 4px 0 3px var(--ink); }
+.cv-cover[data-pub].active { box-shadow: 4px 4px 0 var(--ink); }
+.cv-cover[data-pub].active::after { inset: -9px; border-width: 5px; }
 .cv-hint {
   position: absolute;
   right: 1rem;
