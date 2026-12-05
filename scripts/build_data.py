@@ -126,7 +126,8 @@ def build_words(df: pd.DataFrame):
 
     pos_all = [defaultdict(int) for _ in range(3)]     # top-words tables (all genres)
     pos_fan = [defaultdict(int) for _ in range(3)]     # slot machine + generator (fantasy)
-    pairs = [defaultdict(list), defaultdict(list)]     # Sankey 1->2, 2->3 (fantasy)
+    pairs = [defaultdict(list), defaultdict(list)]     # Sankey 1->2, 2->3 (all genres)
+    split = []                                         # every title's 3 words (all genres)
     lookup = []                                        # generator: existing titles
 
     for r in df.itertuples(index=False):
@@ -139,14 +140,14 @@ def build_words(df: pd.DataFrame):
                 pos_all[i][w] += 1
                 if fantasy:
                     pos_fan[i][w] += 1
-        if not fantasy:
-            continue
         book = {"title": r.title, "author": r.author}
         for i in (0, 1):
             a, b = slots[i], slots[i + 1]
             if a and b:
                 pairs[i][(a, b)].append(book)
         if all(slots):
+            split.append(list(slots))
+        if fantasy and all(slots):
             lookup.append([*slots, r.title, r.author,
                            int(r.year) if pd.notna(r.year) else None, r.goodreads_ID])
 
@@ -172,7 +173,8 @@ def build_words(df: pd.DataFrame):
         "semantics": semantics,   # [word, theme, slot1, slot2, slot3], most used first
         "top": [[[w.title(), c] for w, c in ranked(d)[:SLOT_TOP]] for d in pos_all],
         "slots": [[[w.title(), c] for w, c in ranked(d)] for d in pos_fan],
-        "sankey": [sankey(pairs[0]), sankey(pairs[1])],
+        "sankey": [sankey(pairs[0]), sankey(pairs[1])],   # all genres
+        "split": split,   # [w1, w2, w3] for every 3-prong title (all genres): "used once" stats
         "titles": lookup,   # [w1, w2, w3, title, author, year, id], most-rated first
     }
 
@@ -235,7 +237,7 @@ def main():
     words = build_words(df)
     if words:
         kb = write_json("words.json", words)
-        print(f"words.json: {len(words['titles'])} parsed fantasy titles, "
+        print(f"words.json: {len(words['split'])} parsed titles ({len(words['titles'])} fantasy), "
               f"{len(words['sankey'][0])}+{len(words['sankey'][1])} Sankey links ({kb:.0f} KB)")
 
     covers = build_covers(df, thumbs)

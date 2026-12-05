@@ -1,19 +1,19 @@
 // Word Connections (H2): one Sankey with a Slot 1 -> 2 / Slot 2 -> 3 toggle.
-// Fantasy titles, pairs used SANKEY_MIN+ times (set in build_data.py).
+// All 3-prong titles, pairs used SANKEY_MIN+ times (set in build_data.py).
 // Words are colored by their Semantics theme so the two sections share one key.
-// Data: words.sankey[0|1] (links) and words.titles (every fantasy title split
-// into its 3 words), which the "used once" stats are counted from.
+// Data: words.sankey[0|1] (links) and words.split (every title split into its
+// 3 words), which the "used once" stats are counted from.
 
-import { esc, fmt, theme } from '../data.js';
+import { esc, fmt, theme, loadBooks } from '../data.js';
 import { groupOf, ORDER, makeTip, anchor } from './semantics.js';
 
-// Takeaway line under the chart title, one per view. `s` is that view's stats.
-// Edit the wording here; numbers fill in from the data on every publish.
+// Optional takeaway line under the chart title, one per view (null = none).
+// `s` is that view's stats; numbers fill in from the data on every publish.
 const VIEWS = [
   {
     label: 'Slot 1 → 2',
     from: 'slot 1', to: 'slot 2',
-    takeaway: (s) => `Blood is the hub: ${s.intoBlood} different slot 1 words lead into it. The thickest bands are still only ${s.top} titles each.`,
+    takeaway: null,
   },
   {
     label: 'Slot 2 → 3',
@@ -25,7 +25,7 @@ const VIEWS = [
 const colorOf = (g) => (g.key === 'Other' ? theme.inkMuted : g.color);
 
 // How often each pairing repeats, counted over every fantasy title (not only the 3+ ones)
-function pairStats(titles, links, i) {
+function pairStats(titles, links, i, total) {
   const counts = new Map();
   titles.forEach((t) => {
     const k = `${t[i]}|${t[i + 1]}`;
@@ -35,15 +35,14 @@ function pairStats(titles, links, i) {
   const once = vals.filter((v) => v === 1).length;
   const top = links[0];
   return {
-    titles: titles.length,
+    titles: total,
     pairs: counts.size,
     once,
     oncePct: Math.round((once / counts.size) * 100),
     shown: links.length,
     top: top.value,
-    topPct: Math.round((top.value / titles.length) * 1000) / 10,
+    topPct: Math.round((top.value / total) * 1000) / 10,
     topName: `${top.source} & ${top.target}`,
-    intoBlood: new Set(links.filter((l) => l.target === 'Blood').map((l) => l.source)).size,
   };
 }
 
@@ -181,7 +180,7 @@ function legendHtml(links, themeOf) {
   return ORDER.filter((g) => seen.has(g.key)).map((g) => `<li style="--c:${g.color}">${esc(g.label)}</li>`).join('');
 }
 
-export function initSankeys(words) {
+export async function initSankeys(words) {
   const card = document.getElementById('wc-card');
   const host = document.getElementById('wc-chart');
   if (!card || !host) return;
@@ -191,12 +190,15 @@ export function initSankeys(words) {
   }
 
   const themeOf = new Map(words.semantics.map((r) => [r[0], r[1]]));
-  const stats = [0, 1].map((i) => pairStats(words.titles, words.sankey[i], i));
+  // Percentages are out of every approved 3-prong title (books.json meta.count),
+  // the same total the rest of the page quotes
+  const total = await loadBooks().then((b) => b.meta.count).catch(() => words.split.length);
+  const stats = [0, 1].map((i) => pairStats(words.split, words.sankey[i], i, total));
   const rows = Math.max(...words.sankey.flatMap((links) => ['source', 'target'].map((k) => new Set(links.map((l) => l[k])).size)));
 
   // Numbers in the body copy: <span data-wc="once-pct-1">, etc.
   const combos = new Map();
-  words.titles.forEach((t) => { const k = t.slice(0, 3).join('|'); combos.set(k, (combos.get(k) || 0) + 1); });
+  words.split.forEach((t) => { const k = t.slice(0, 3).join('|'); combos.set(k, (combos.get(k) || 0) + 1); });
   const values = {
     titles: fmt.format(stats[0].titles),
     'top-1': stats[0].top,
@@ -220,10 +222,12 @@ export function initSankeys(words) {
   const render = () => {
     const s = stats[view];
     buttons.forEach((b, i) => b.setAttribute('aria-pressed', String(i === view)));
-    sub.textContent = VIEWS[view].takeaway(s);
+    const line = VIEWS[view].takeaway?.(s);
+    sub.textContent = line || '';
+    sub.hidden = !line;
     big.textContent = `${s.oncePct}%`;
     legend.innerHTML = legendHtml(words.sankey[view], themeOf);
-    foot.textContent = `Fantasy titles only (${fmt.format(s.titles)}). Showing the ${s.shown} pairings used 3+ times, out of ${fmt.format(s.pairs)}. Hover a band to see the books; tap a word to pin it.`;
+    foot.textContent = `All ${fmt.format(s.titles)} 3-prong titles. Showing the ${s.shown} pairings used 3+ times, out of ${fmt.format(s.pairs)}. Hover a band to see the books; tap a word to pin it.`;
     tip.hide();
     drawSankey(host, words.sankey[view], VIEWS[view], themeOf, tip, rows);
   };
