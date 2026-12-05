@@ -490,33 +490,46 @@ details.chart-table .table-wrap { max-height: 320px; overflow-y: auto; }
 }
 @media (max-width: 520px) { .slot-tables { grid-template-columns: 1fr; } }
 
-/* ========= SANKEY ========= */
-.sankey-wrap { max-width: 900px; margin-block: 1.5rem 2rem; }
-.sankey { min-height: 200px; overflow-x: auto; overflow-y: hidden; }
-.sankey svg { display: block; height: auto; overflow: visible; }
-.sk-link { stroke-opacity: 0.25; transition: stroke-opacity 0.2s; cursor: pointer; }
-.sk-node { transition: opacity 0.2s; cursor: pointer; }
-.sk-node text { font: 400 13px var(--sans); fill: var(--ink); pointer-events: none; }
-.sk-tip {
-  position: fixed;
-  display: none;
-  max-width: 280px;
-  padding: 0.75rem 1rem;
-  background: var(--surface);
-  border: var(--outline);
-  border-radius: 10px;
-  box-shadow: var(--shadow);
-  font-size: 12px;
-  line-height: 1.45;
-  color: var(--ink-soft);
+/* ========= WORD CONNECTIONS (Sankey with slot toggle) =========
+   Same card, legend, tooltip and toggle as the Semantics charts. */
+#wc-card { margin: 0; text-align: left; }
+.wc-head-text { flex: 1 1 340px; }
+.wc-head-text .chart-sub { min-height: 2.6em; font-size: 0.875rem; color: var(--ink-soft); }
+.wc-controls { display: flex; flex-direction: column; align-items: flex-end; gap: 0.5rem; }
+.wc-stat { display: flex; align-items: baseline; gap: 0.4rem; margin: 0; font-size: 0.75rem; line-height: 1.2; color: var(--ink-muted); }
+.wc-stat b { font: 800 1.6rem var(--display); letter-spacing: -0.02em; color: var(--accent); }
+.wc-stat span { max-width: 12rem; }
+.wc-legend { margin-top: 0.25rem; }
+.wc-chart { min-height: 300px; }
+.wc-chart svg { display: block; max-width: 100%; height: auto; overflow: visible; animation: wc-in 0.25s ease-out; }
+@keyframes wc-in { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .wc-chart svg { animation: none; } }
+.wc-link { stroke-opacity: 0.32; mix-blend-mode: multiply; cursor: pointer; transition: stroke-opacity 0.15s; }
+.wc-link.hot { stroke-opacity: 0.7; }
+.wc-link.dim { stroke-opacity: 0.07; }
+.wc-node { cursor: pointer; outline: none; transition: opacity 0.15s; }
+.wc-node rect { stroke: var(--ink); stroke-width: 1.5; }
+.wc-node:focus-visible rect { stroke: var(--sun); stroke-width: 3; }
+.wc-node.dim { opacity: 0.3; }
+.wc-lab {
+  font-family: var(--display);
+  font-weight: 700;
+  fill: var(--ink);
+  paint-order: stroke;
+  stroke: var(--surface);
+  stroke-width: 4px;
+  stroke-linejoin: round;
   pointer-events: none;
-  z-index: 60;
 }
-.sk-tip strong { display: block; font-size: 13px; font-weight: 700; color: var(--accent); }
-.sk-tip .count { color: var(--ink-muted); margin-bottom: 0.45rem; }
-.sk-tip .book { margin-bottom: 0.35rem; }
-.sk-tip .book span { display: block; font-size: 10px; font-style: italic; color: var(--ink-muted); }
-.sk-tip em { font-size: 11px; color: var(--ink-muted); }
+.wc-lab .wc-n { font: 500 0.85em var(--sans); fill: var(--ink-muted); }
+.wc-books { margin: 0.2rem 0 0; padding: 0; list-style: none; }
+.wc-books li { margin: 0 0 0.3rem; color: var(--ink); }
+.wc-books span { display: block; font-size: 10px; font-style: italic; color: var(--ink-muted); }
+
+@media (max-width: 600px) {
+  .wc-controls { align-items: stretch; width: 100%; }
+  .wc-toggle { align-self: flex-start; }
+}
 
 /* ========= COVER TIMELINE ========= */
 .covers {

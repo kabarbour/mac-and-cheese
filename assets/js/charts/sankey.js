@@ -1,24 +1,59 @@
-// Word-connection Sankeys (H2): slot 1 -> 2 and slot 2 -> 3, fantasy titles,
-// pairs with 3+ titles. Ported from site/sankey_template_embed.html (d3-sankey).
+// Word Connections (H2): one Sankey with a Slot 1 -> 2 / Slot 2 -> 3 toggle.
+// All 3-prong titles, pairs used SANKEY_MIN+ times (set in build_data.py).
+// Words are colored by their Semantics theme so the two sections share one key.
+// Data: words.sankey[0|1] (links) and words.split (every title split into its
+// 3 words), which the "used once" stats are counted from.
 
-import { esc, sankeyColors } from '../data.js';
+import { esc, fmt, theme, loadBooks } from '../data.js';
+import { groupOf, ORDER, makeTip, anchor } from './semantics.js';
 
-// Draw at the container's real pixel width (min 600) so labels stay at 13px.
-// On phones the chart scrolls sideways instead of shrinking the text to ~5px.
-const MIN_W = 600;
+// Optional takeaway line under the chart title, one per view (null = none).
+// `s` is that view's stats; numbers fill in from the data on every publish.
+const VIEWS = [
+  {
+    label: 'Slot 1 → 2',
+    from: 'slot 1', to: 'slot 2',
+    takeaway: null,
+  },
+  {
+    label: 'Slot 2 → 3',
+    from: 'slot 2', to: 'slot 3',
+    takeaway: (s) => `Blood mostly starts these pairs and Shadow mostly finishes them. ${s.topName} leads with ${s.top}.`,
+  },
+];
 
-// Left nodes: red family. Right nodes: teal/indigo family. Set in data.js.
-const LEFT = sankeyColors.left;
-const RIGHT = sankeyColors.right;
+const colorOf = (g) => (g.key === 'Other' ? theme.inkMuted : g.color);
 
-function toGraph(links) {
+// How often each pairing repeats, counted over every fantasy title (not only the 3+ ones)
+function pairStats(titles, links, i, total) {
+  const counts = new Map();
+  titles.forEach((t) => {
+    const k = `${t[i]}|${t[i + 1]}`;
+    counts.set(k, (counts.get(k) || 0) + 1);
+  });
+  const vals = [...counts.values()];
+  const once = vals.filter((v) => v === 1).length;
+  const top = links[0];
+  return {
+    titles: total,
+    pairs: counts.size,
+    once,
+    oncePct: Math.round((once / counts.size) * 100),
+    shown: links.length,
+    top: top.value,
+    topPct: Math.round((top.value / total) * 1000) / 10,
+    topName: `${top.source} & ${top.target}`,
+  };
+}
+
+function toGraph(links, themeOf) {
   const nodes = [];
   const index = new Map();
   const node = (word, side) => {
     const key = `${word}|${side}`;
     if (!index.has(key)) {
       index.set(key, nodes.length);
-      nodes.push({ key, word, side });
+      nodes.push({ key, word, side, g: groupOf(themeOf.get(word)) });
     }
     return index.get(key);
   };
@@ -33,114 +68,183 @@ function toGraph(links) {
   };
 }
 
-function drawSankey(host, links, tip) {
-  const W = Math.max(MIN_W, Math.min(960, host.clientWidth));
-  const H = Math.round(Math.max(380, W * 0.5));
+function drawSankey(host, links, view, themeOf, tip, rows) {
+  const d3 = window.d3;
+  const W = Math.max(300, Math.min(900, host.clientWidth));
+  const narrow = W < 560;
+  const graph = toGraph(links, themeOf);
+  // Same height for both views (rows = most words on one side in either),
+  // so flipping the toggle doesn't shove the text below up and down
+  const H = Math.max(300, rows * (narrow ? 25 : 29));
+  const padX = narrow ? 2 : 4;
+
+  host.innerHTML = '';
   const svg = d3.select(host).append('svg')
-    .attr('viewBox', [0, 0, W, H])
-    .style('width', `${W}px`)
+    .attr('viewBox', [0, 0, W, H]).attr('width', W).attr('height', H)
     .attr('role', 'img')
-    .attr('aria-label', `Sankey diagram of the most common word pairings: ${links.slice(0, 4).map((l) => `${l.source} to ${l.target} (${l.value})`).join(', ')}`);
+    .attr('aria-label', `Word pairings from ${view.from} to ${view.to}, most common first: ${links.slice(0, 5).map((l) => `${l.source} to ${l.target} (${l.value})`).join(', ')}`);
 
   const { nodes, links: L } = d3.sankey()
     .nodeId((d) => d.index)
-    .nodeWidth(16)
-    .nodePadding(12)
-    .extent([[1, 1], [W - 1, H - 6]])(toGraph(links));
-
-  // Colors by order of appearance on each side, same as the original
-  let li = 0;
-  let ri = 0;
-  nodes.forEach((n) => { n.color = n.side === 'left' ? LEFT[li++ % LEFT.length] : RIGHT[ri++ % RIGHT.length]; });
+    .nodeWidth(narrow ? 10 : 14)
+    .nodePadding(narrow ? 9 : 12)
+    .nodeSort((a, b) => b.value - a.value)
+    .extent([[padX, 2], [W - padX, H - 2]])(graph);
 
   const linkSel = svg.append('g').attr('fill', 'none')
     .selectAll('path').data(L).join('path')
-    .attr('class', 'sk-link')
+    .attr('class', 'wc-link')
     .attr('d', d3.sankeyLinkHorizontal())
-    .attr('stroke', (d) => d.source.color)
-    .attr('stroke-width', (d) => Math.max(1, d.width));
+    .attr('stroke', (d) => colorOf(d.source.g))
+    .attr('stroke-width', (d) => Math.max(1.5, d.width));
 
-  const nodeSel = svg.append('g').selectAll('g').data(nodes).join('g').attr('class', 'sk-node');
+  const nodeSel = svg.append('g').selectAll('g').data(nodes).join('g')
+    .attr('class', 'wc-node')
+    .attr('tabindex', 0)
+    .attr('aria-label', (n) => `${n.word}, ${n.value} titles in these pairs`);
   nodeSel.append('rect')
     .attr('x', (d) => d.x0).attr('y', (d) => d.y0)
-    .attr('width', (d) => d.x1 - d.x0).attr('height', (d) => d.y1 - d.y0)
-    .attr('rx', 3).attr('fill', (d) => d.color);
-  nodeSel.append('text')
-    .attr('x', (d) => (d.side === 'left' ? d.x1 + 14 : d.x0 - 14))
+    .attr('width', (d) => d.x1 - d.x0).attr('height', (d) => Math.max(2, d.y1 - d.y0))
+    .attr('rx', 3)
+    .attr('fill', (d) => d.g.color)
+    .classed('is-other', (d) => d.g.key === 'Other');
+  const label = nodeSel.append('text')
+    .attr('class', 'wc-lab')
+    .attr('x', (d) => (d.side === 'left' ? d.x1 + 8 : d.x0 - 8))
     .attr('y', (d) => (d.y0 + d.y1) / 2)
     .attr('dy', '0.35em')
     .attr('text-anchor', (d) => (d.side === 'left' ? 'start' : 'end'))
-    .text((d) => `${d.word} (${d.value})`);
+    .attr('font-size', narrow ? 12 : 14);
+  label.append('tspan').text((d) => d.word);
+  label.append('tspan').attr('class', 'wc-n').attr('dx', 4).text((d) => d.value);
 
-  // ----- highlight helpers -----
+  // ----- highlight -----
   const touches = (l, n) => l.source === n || l.target === n;
   function focusNode(n) {
-    linkSel.style('stroke-opacity', (l) => (touches(l, n) ? 0.65 : 0.08));
-    nodeSel.style('opacity', (m) => (m === n || L.some((l) => touches(l, n) && touches(l, m)) ? 1 : 0.3));
+    linkSel.classed('dim', (l) => !touches(l, n)).classed('hot', (l) => touches(l, n));
+    nodeSel.classed('dim', (m) => !(m === n || L.some((l) => touches(l, n) && touches(l, m))));
   }
   function focusLink(l) {
-    linkSel.style('stroke-opacity', (x) => (x === l ? 0.65 : 0.08));
-    nodeSel.style('opacity', (m) => (m === l.source || m === l.target ? 1 : 0.3));
+    linkSel.classed('dim', (x) => x !== l).classed('hot', (x) => x === l);
+    nodeSel.classed('dim', (m) => m !== l.source && m !== l.target);
   }
   function reset() {
-    linkSel.style('stroke-opacity', null);
-    nodeSel.style('opacity', null);
+    linkSel.classed('dim', false).classed('hot', false);
+    nodeSel.classed('dim', false);
   }
 
-  let pinned = null;   // click a node to keep its links highlighted
+  const linkTip = (l) => `
+    <strong style="--c:${colorOf(l.source.g)}">${esc(l.source.word)} → ${esc(l.target.word)}</strong>
+    <div class="count">${l.value} titles</div>
+    <ul class="wc-books">${l.books.map((b) => `<li>${esc(b.title)}<span>${esc(b.author)}</span></li>`).join('')}</ul>
+    ${l.value > l.books.length ? `<em>Showing ${l.books.length} of ${l.value}</em>` : ''}`;
+  const nodeTip = (n) => {
+    const out = (n.side === 'left' ? n.sourceLinks : n.targetLinks)
+      .slice().sort((a, b) => b.value - a.value)
+      .map((l) => `<li><span>${esc(n.side === 'left' ? l.target.word : l.source.word)}</span><b>${l.value}</b></li>`).join('');
+    return `<strong style="--c:${colorOf(n.g)}">${esc(n.word)}</strong>
+      <div class="count">${n.side === 'left' ? `Leads into (${view.to})` : `Comes after (${view.from})`}</div>
+      <ol>${out}</ol>`;
+  };
+
+  let pinned = null;   // click/tap a word to keep its links lit
+  const restore = () => (pinned ? focusNode(pinned) : reset());
 
   linkSel
-    .on('pointerenter', (e, l) => {
-      focusLink(l);
-      tip.show(e, `
-        <strong>${esc(l.source.word)} → ${esc(l.target.word)}</strong>
-        <div class="count">${l.value} titles</div>
-        ${l.books.map((b) => `<div class="book">${esc(b.title)}<span>${esc(b.author)}</span></div>`).join('')}
-        ${l.value > l.books.length ? `<em>Showing ${l.books.length} of ${l.value}</em>` : ''}`);
-    })
-    .on('pointermove', (e) => tip.move(e))
-    .on('pointerleave', () => { tip.hide(); if (pinned) focusNode(pinned); else reset(); });
+    .on('pointerenter', (e, l) => { focusLink(l); tip.show(e.clientX, e.clientY, linkTip(l)); })
+    .on('pointermove', (e) => tip.move(e.clientX, e.clientY))
+    .on('pointerleave', () => { tip.hide(); restore(); });
 
   nodeSel
-    .on('pointerenter', (e, n) => { if (!pinned) focusNode(n); })
-    .on('pointerleave', () => { if (!pinned) reset(); })
+    .on('pointerenter', (e, n) => { if (!pinned) focusNode(n); tip.show(e.clientX, e.clientY, nodeTip(n)); })
+    .on('pointermove', (e) => tip.move(e.clientX, e.clientY))
+    .on('pointerleave', () => { tip.hide(); restore(); })
+    .on('focus', (e, n) => { focusNode(n); tip.show(...anchor(e.currentTarget), nodeTip(n)); })
+    .on('blur', () => { tip.hide(); restore(); })
     .on('click', (e, n) => {
       pinned = pinned === n ? null : n;
-      if (pinned) focusNode(n); else reset();
+      restore();
+    })
+    .on('keydown', (e, n) => {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pinned = pinned === n ? null : n; restore(); }
     });
 }
 
-// One shared tooltip for both charts, clamped to the viewport
-function makeTip() {
-  const el = document.createElement('div');
-  el.className = 'sk-tip';
-  document.body.appendChild(el);
-  const move = (e) => {
-    const { offsetWidth: tw, offsetHeight: th } = el;
-    let x = e.clientX + 14;
-    let y = e.clientY + 14;
-    if (x + tw > innerWidth - 8) x = e.clientX - tw - 14;
-    if (y + th > innerHeight - 8) y = Math.max(8, e.clientY - th - 14);
-    el.style.left = `${x}px`;
-    el.style.top = `${y}px`;
-  };
-  return {
-    show(e, html) { el.innerHTML = html; el.style.display = 'block'; move(e); },
-    move,
-    hide() { el.style.display = 'none'; },
-  };
+function legendHtml(links, themeOf) {
+  const seen = new Map();
+  links.forEach((l) => [l.source, l.target].forEach((w) => {
+    const g = groupOf(themeOf.get(w));
+    seen.set(g.key, g);
+  }));
+  // Same fixed order as the Semantics legend
+  return ORDER.filter((g) => seen.has(g.key)).map((g) => `<li style="--c:${g.color}">${esc(g.label)}</li>`).join('');
 }
 
-export function initSankeys(words) {
-  const hosts = [document.getElementById('sankey-1'), document.getElementById('sankey-2')];
+export async function initSankeys(words) {
+  const card = document.getElementById('wc-card');
+  const host = document.getElementById('wc-chart');
+  if (!card || !host) return;
   if (!window.d3?.sankey) {
-    hosts.forEach((h) => { h.querySelector('.chart-status').textContent = "The chart library didn't load. Try refreshing."; });
+    host.querySelector('.chart-status').textContent = "The chart library didn't load. Try refreshing.";
     return;
   }
-  const tip = makeTip();
-  hosts.forEach((host, i) => {
-    host.innerHTML = '';
-    drawSankey(host, words.sankey[i], tip);
+
+  const themeOf = new Map(words.semantics.map((r) => [r[0], r[1]]));
+  // Percentages are out of every approved 3-prong title (books.json meta.count),
+  // the same total the rest of the page quotes
+  const total = await loadBooks().then((b) => b.meta.count).catch(() => words.split.length);
+  const stats = [0, 1].map((i) => pairStats(words.split, words.sankey[i], i, total));
+  const rows = Math.max(...words.sankey.flatMap((links) => ['source', 'target'].map((k) => new Set(links.map((l) => l[k])).size)));
+
+  // Numbers in the body copy: <span data-wc="once-pct-1">, etc.
+  const combos = new Map();
+  words.split.forEach((t) => { const k = t.slice(0, 3).join('|'); combos.set(k, (combos.get(k) || 0) + 1); });
+  const values = {
+    titles: fmt.format(stats[0].titles),
+    'top-1': stats[0].top,
+    'top-pct-1': `${stats[0].topPct}%`,
+    'once-pct-1': `${stats[0].oncePct}%`,
+    'once-pct-2': `${stats[1].oncePct}%`,
+    'repeat-combos': [...combos.values()].filter((v) => v > 1).length,
+  };
+  document.querySelectorAll('[data-wc]').forEach((el) => {
+    if (values[el.dataset.wc] != null) el.textContent = values[el.dataset.wc];
   });
-  document.addEventListener('pointerdown', (e) => { if (!e.target.closest('.sk-link')) tip.hide(); });
+
+  const tip = makeTip();
+  const buttons = card.querySelectorAll('.wc-toggle button');
+  const sub = card.querySelector('.chart-sub');
+  const big = card.querySelector('.wc-stat b');
+  const legend = card.querySelector('.wc-legend');
+  const foot = card.querySelector('.wc-foot');
+  let view = 0;
+
+  const render = () => {
+    const s = stats[view];
+    buttons.forEach((b, i) => b.setAttribute('aria-pressed', String(i === view)));
+    const line = VIEWS[view].takeaway?.(s);
+    sub.textContent = line || '';
+    sub.hidden = !line;
+    big.textContent = `${s.oncePct}%`;
+    legend.innerHTML = legendHtml(words.sankey[view], themeOf);
+    foot.textContent = `All ${fmt.format(s.titles)} 3-prong titles. Showing the ${s.shown} pairings used 3+ times, out of ${fmt.format(s.pairs)}. Hover a band to see the books; tap a word to pin it.`;
+    tip.hide();
+    drawSankey(host, words.sankey[view], VIEWS[view], themeOf, tip, rows);
+  };
+
+  buttons.forEach((b, i) => b.addEventListener('click', () => {
+    if (view === i) return;
+    view = i;
+    render();
+  }));
+  render();
+
+  let lastW = host.clientWidth;
+  new ResizeObserver(() => {
+    if (Math.abs(host.clientWidth - lastW) < 8) return;
+    lastW = host.clientWidth;
+    render();
+  }).observe(host);
+
+  document.addEventListener('pointerdown', (e) => { if (!e.target.closest('.wc-link, .wc-node')) tip.hide(); });
 }

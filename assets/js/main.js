@@ -94,7 +94,7 @@ loadWords()
   })
   .catch((err) => {
     console.error(err);
-    document.querySelectorAll('.sankey .chart-status, #sem-formula .chart-status, #sem-triangle .chart-status').forEach((el) => {
+    document.querySelectorAll('#wc-chart .chart-status, #sem-formula .chart-status, #sem-triangle .chart-status').forEach((el) => {
       el.textContent = "Couldn't load the word data. Try refreshing.";
     });
   });

@@ -166,46 +166,42 @@
 
     <h3>Word Connections</h3>
 
-    <p>Which pairings are the most common?</p>
+    <p>If everyone's pulling from the same short list of words, you'd expect the same combinations to keep showing up too. I did, anyway.</p>
 
-    <p>When filtering for connections with more than 3 titles, we see some clear patterns appear for Slot 1&gt;2.</p>
+    <p>They mostly don't. Across all <span data-stat="count">700+</span> 3-prong titles, the most common slot 1 &amp; 2 pairing shows up <span data-wc="top-1">9</span> times. That's about <span data-wc="top-pct-1">1.1%</span> of titles.</p>
 
   </section>
-  <div class="wide sankey-wrap">
-    <p class="slot-label">WORD 1 → 2</p>
-    <div class="sankey" id="sankey-1"><div class="chart-status">Loading chart...</div></div>
-    <p class="chart-foot">Fantasy titles, pairs that appear 3+ times. Hover a band to see the books; click a word to pin it.</p>
+  <div class="wide">
+    <figure class="chart-card" id="wc-card">
+      <div class="chart-head">
+        <div class="wc-head-text">
+          <p class="chart-title">Which words get paired up?</p>
+          <p class="chart-sub" aria-live="polite"></p>
+        </div>
+        <div class="wc-controls">
+          <p class="wc-stat"><b>91%</b> <span>of pairings are used only once</span></p>
+          <div class="segmented wc-toggle" role="group" aria-label="Which slots to compare">
+            <button type="button" aria-pressed="true">Slot 1 → 2</button>
+            <button type="button" aria-pressed="false">Slot 2 → 3</button>
+          </div>
+        </div>
+      </div>
+      <ul class="sem-legend wc-legend" aria-label="Word themes, same as the Semantics charts"></ul>
+      <div class="wc-chart" id="wc-chart"><div class="chart-status">Loading chart...</div></div>
+      <p class="chart-foot wc-foot">All 3-prong titles. Hover a band to see the books; tap a word to pin it.</p>
+    </figure>
   </div>
   <section class="content">
 
-    <p>Despite there being <span data-stat="count">700+</span> 3-prong titles, only 4 word pairings appear more than 5 times in Slot 1&gt;2, and they all involve the same few words:</p>
-    <ul>
-      <li>Crown &amp; Blood: Appear 7 times</li>
-      <li>Curse &amp; Blood: Appear 6 times</li>
-      <li>Kingdom &amp; Shadow: Appear 6 times</li>
-      <li>Court &amp; Dragon: Appear 5 times</li>
-    </ul>
+    <p>That chart is already filtered down to pairs used 3 or more times, and it's still pretty thin. <span data-wc="once-pct-1">91%</span> of slot 1 &amp; 2 pairings have been used exactly once (<span data-wc="once-pct-2">90%</span> for slot 2 &amp; 3).</p>
 
-    <p><strong>Blood</strong> and <strong>Shadow</strong> are clearly the most popular words to connect with Slot 1 words.</p>
+    <p>Go all the way to three words and it gets stricter: <strong>only <span data-wc="repeat-combos">9</span> full combinations</strong> show up more than once.</p>
 
-    <p>Slot 2&gt;3 is a little less defined, with a few more options, but there are still some clear standouts.</p>
+    <p>The pairs that do repeat are telling, though. Shadow &amp; Light is classic good vs evil, while Blood &amp; Bone and Ash &amp; Shadow are pure death and decay.</p>
 
-  </section>
-  <div class="wide sankey-wrap">
-    <p class="slot-label">WORD 2 → 3</p>
-    <div class="sankey" id="sankey-2"><div class="chart-status">Loading chart...</div></div>
-  </div>
-  <section class="content">
+    <p>So I think the real formula is a <strong>shared vocabulary</strong>, recombined almost every time. Authors have an idea of which words sell, and they shuffle them into something new. While it might not be great for uniqueness and searchability, it helps each book identify with the romantasy genre and situate itself within a body of established naming patterns, giving them a little borrowed credibility; the look of a book you've already heard of.</p>
 
-    <p>Just like with Slot 1&gt;2, we see Blood and Shadow making many connections, though other words make the thickest connections here.</p>
-    <ul>
-      <li>Shadow &amp; Light: Appear 7 times</li>
-      <li>Blood &amp; Bone: Appear 7 times</li>
-      <li>Ash &amp; Shadow: Appear 6 times</li>
-      <li>Blood &amp; Fire: Appear 6 times</li>
-    </ul>
-
-    <p>These pairing choices are so interesting because they innately evoke lots of tension and violence. Shadow &amp; Light specifically evokes a classic good vs evil, light vs dark trope, while Blood &amp; Bone and Ash &amp; Shadow evoke images of death, destruction, and decay.</p>
+    <p>That raises the next question: if the words get shuffled, is there a rule for which kind of word goes where?</p>
 
     <h3>Semantics</h3>
 

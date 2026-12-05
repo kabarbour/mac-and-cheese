@@ -65,12 +65,6 @@ export const catColors = [1, 2, 3, 4, 5, 6, 7].map((i) => token(`--cat-${i}`)); 
 export const genreColors = Object.fromEntries(GENRES.map((g, i) => [g, catColors[i]]));
 export const genreFallback = '#9a95b8';
 
-// Sankey node families: slot-1 words in the reds, slot-2/3 words in teal and indigo.
-export const sankeyColors = {
-  left: ['#d02b27', '#ff6a4d', '#b81f1c', '#f04a3a'],
-  right: ['#0aa5a8', '#3842c1', '#0b8f92', '#5560d6'],
-};
-
 export const fmt = new Intl.NumberFormat('en-US');
 
 // Escape text from the dataset before it goes into innerHTML or Plotly hover HTML.
