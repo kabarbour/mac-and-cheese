@@ -17,10 +17,10 @@ const THEMES = [
   { key: 'Abstract/Emotion', label: 'Feelings & ideas', color: catColors[2] }, // magenta
   { key: 'Places', label: 'Places', color: catColors[6] },                     // orange
 ];
-const OTHER = { key: 'Other', label: 'Other', color: '#d3cfe3' };
+export const OTHER = { key: 'Other', label: 'Other', color: '#d3cfe3' };
 const byKey = Object.fromEntries(THEMES.map((t) => [t.key, t]));
-const groupOf = (themeKey) => byKey[themeKey] ?? OTHER;
-const ORDER = [...THEMES, OTHER];
+export const groupOf = (themeKey) => byKey[themeKey] ?? OTHER;
+export const ORDER = [...THEMES, OTHER];
 
 // Pick ink or white text for a fill, whichever has more contrast.
 function lum(hex) {
@@ -31,13 +31,13 @@ function lum(hex) {
   });
   return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
 }
-const textOn = (hex) => {
+export const textOn = (hex) => {
   const L = lum(hex);
   return (1.05 / (L + 0.05)) >= ((L + 0.05) / (lum(theme.ink) + 0.05)) ? '#fff' : theme.ink;
 };
 
 // One tooltip for both charts, clamped to the viewport.
-function makeTip() {
+export function makeTip() {
   const el = document.createElement('div');
   el.className = 'sem-tip';
   el.setAttribute('role', 'status');
@@ -58,7 +58,7 @@ function makeTip() {
   };
 }
 // Keyboard focus has no pointer position: anchor the tip to the element's corner.
-const anchor = (node) => { const r = node.getBoundingClientRect(); return [r.right - 10, r.top + 4]; };
+export const anchor = (node) => { const r = node.getBoundingClientRect(); return [r.right - 10, r.top + 4]; };
 
 // ---------------------------------------------------------------------------
 // 1A. Formula: "A [ ] of [ ] and [ ]" over a 100% column of themes per slot
