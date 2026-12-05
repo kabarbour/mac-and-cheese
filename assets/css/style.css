@@ -42,6 +42,17 @@
   --cat-6: #b29845;   /* gold */
   --cat-7: #d0510b;   /* orange */
 
+  /* Lighter "pop" genre palette for the bubble timeline only (same genre order as --cat).
+     All pairs: normal dE >= 19, protan/deutan/tritan dE >= 13. Too light to stand alone on
+     white, so every bubble gets an ink outline. */
+  --pop-1: #ff4f9a;   /* hot pink (Fantasy) */
+  --pop-2: #1fc7c1;   /* teal */
+  --pop-3: #ffc93c;   /* sun yellow */
+  --pop-4: #6f7dff;   /* periwinkle */
+  --pop-5: #b98cff;   /* lavender */
+  --pop-6: #8fd16a;   /* lime */
+  --pop-7: #ff8a3d;   /* tangerine */
+
   --col: 680px;      /* reading column */
   --wide: 1040px;    /* charts break out wider than the text */
 }
@@ -329,25 +340,27 @@ details.chart-table .table-wrap { max-height: 320px; overflow-y: auto; }
 
 /* ========= BUBBLE TIMELINE ========= */
 .bubble-chart { position: relative; min-height: 400px; }
-.bubble-chart svg { display: block; width: 100%; height: auto; }
-.bubble-tip {
-  position: fixed;
-  top: 0; left: 0;
-  max-width: 240px;
-  padding: 9px 13px;
-  border-radius: 5px;
-  background: var(--ink);
-  color: var(--surface);
-  font-size: 12px;
-  line-height: 1.55;
-  pointer-events: none;
-  opacity: 0;
-  transition: opacity 0.1s;
-  z-index: 60;
+/* Card shell, legend and tooltip reuse .chart-card / .sem-legend / .sem-tip */
+.bubble-card { text-align: left; }
+.bubble-head-text { flex: 1 1 320px; }
+.bubble-head-text .chart-sub { font-size: 0.875rem; color: var(--ink-soft); }
+.bubble-size-key { display: flex; align-items: flex-end; gap: 0.6rem; }
+.bubble-size-key svg { display: block; overflow: visible; }
+.bubble-plot > .bubble-size-key { position: absolute; top: 12px; right: 8px; }
+.bubble-size-cap {
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+  padding-bottom: 1.2rem;
 }
-.bubble-tip .tt { font-weight: 700; font-size: 13px; margin-bottom: 2px; }
-.bubble-tip .ta { opacity: 0.82; }
-.bubble-tip .tm { opacity: 0.62; font-size: 11px; margin-top: 3px; }
+.bubble-legend { margin-top: 0.25rem; }
+.bubble-legend-n { color: var(--ink-muted); font-variant-numeric: tabular-nums; }
+.bubble-plot { position: relative; }
+.bubble-plot svg { display: block; width: 100%; height: auto; }
+.bubble-tip-n { margin-bottom: 0.15rem; }
+.bubble-tip-n b { font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; }
 
 
 /* ========= SHARED ========= */

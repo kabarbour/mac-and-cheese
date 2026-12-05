@@ -65,6 +65,9 @@ export const catColors = [1, 2, 3, 4, 5, 6, 7].map((i) => token(`--cat-${i}`)); 
 export const genreColors = Object.fromEntries(GENRES.map((g, i) => [g, catColors[i]]));
 export const genreFallback = '#9a95b8';
 
+// Lighter genre palette (--pop-1..7) used by the bubble timeline, same genre order.
+export const popGenreColors = Object.fromEntries(GENRES.map((g, i) => [g, token(`--pop-${i + 1}`)]));
+
 export const fmt = new Intl.NumberFormat('en-US');
 
 // Escape text from the dataset before it goes into innerHTML or Plotly hover HTML.
