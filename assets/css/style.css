@@ -625,6 +625,7 @@ details.chart-table .table-wrap { max-height: 320px; overflow-y: auto; }
 .cv-chip[aria-pressed="true"] em { color: var(--ink); }
 .cv-chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .cv-key-note { display: block !important; font-size: 0.72rem !important; color: var(--ink-muted) !important; }
+.cv-intro .cv-skip-note { display: block; margin: 1rem 0 0; padding-top: 0.75rem; border-top: 1px dashed var(--ink-faint); font-size: 0.72rem; font-style: italic; color: var(--ink-muted); }
 .cv-line { display: inline-block; width: 18px; height: 0; border-top: 3px solid var(--ink-soft); vertical-align: middle; margin-right: 0.25rem; }
 .cv-line.is-dashed { border-top-style: dashed; margin-left: 0.6rem; }
 .cv-main { position: relative; min-width: 0; }

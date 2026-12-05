@@ -23,7 +23,8 @@ export function initCovers() {
   const card = document.getElementById('covers');
   whenNear(card, () => {
     loadCovers()
-      .then((covers) => render(card, covers))
+      // build_data.py already drops unreleased books; this guards a stale covers.json
+      .then((covers) => render(card, covers.filter((c) => c.year <= new Date().getFullYear())))
       .catch((err) => {
         console.error(err);
         card.querySelector('.chart-status').textContent = "Couldn't load the covers. Try refreshing.";
@@ -210,6 +211,13 @@ function render(card, covers) {
       strip.scrollLeft += e.deltaY * 1.2;
     }
   }, { passive: false });
+
+  if (intro) {
+    const note = document.createElement('p');
+    note.className = 'cv-skip-note';
+    note.textContent = "Books without a real cover image, and books that aren't out yet, aren't shown.";
+    intro.append(note);
+  }
 
   card.querySelector('.chart-status')?.remove();
 }

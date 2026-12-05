@@ -18,6 +18,7 @@ Why: the browser can't read Excel cheaply, and the word analysis needs NLTK,
 which doesn't run in a browser. Doing it once here keeps the page fast.
 """
 
+import hashlib
 import json
 import re
 import shutil
@@ -48,6 +49,11 @@ THREE_PRONG_CODES = ["3A", "3B", "3C", "3D", "3E", "4A"]
 # Before 2026-12-05 the spreadsheet had numeric structure_code; read those too.
 OLD_TO_NEW = {1: "3A", 2: "3B", 3: "3C", 4: "3D", 5: "4A", 14: "3E",
               9: "2A", 8: "2B", 7: "2C", 6: "2D", 11: "1A", 12: "1B", 10: "1C", 13: "X"}
+# Goodreads "no cover" placeholder thumbnails (the grey goodreads logo). Covers whose file
+# matches one of these, or whose file is shared by PLACEHOLDER_SHARED+ different books,
+# are left off the bookshelf, because they say nothing about the book's look.
+PLACEHOLDER_MD5 = {"6e887d9ca608aef990720cd2d3543d36"}
+PLACEHOLDER_SHARED = 4
 SANKEY_MIN = 3        # pairs need at least this many titles to show in a Sankey
 SANKEY_BOOKS = 15     # tooltip shows up to this many titles per link
 SLOT_TOP = 10         # rows in each "top words" table
@@ -235,15 +241,28 @@ def build_covers(df: pd.DataFrame, thumbs: Path | None):
     else:
         print(f"Covers: no thumbnail folder at {thumbs}, using what's already in assets/covers")
 
-    by_id = {}
+    by_id, md5_of = {}, {}
     for f in COVERS_DIR.glob("*.jpg"):
         by_id.setdefault(f.stem.split("_", 1)[0], f.stem)
+        md5_of[f.stem] = hashlib.md5(f.read_bytes()).hexdigest()
+    ids_per_md5 = defaultdict(set)
+    for stem, h in md5_of.items():
+        ids_per_md5[h].add(stem.split("_", 1)[0])
+    placeholders = PLACEHOLDER_MD5 | {h for h, ids in ids_per_md5.items() if len(ids) >= PLACEHOLDER_SHARED}
+    this_year = date.today().year
+    skipped = {"placeholder": 0, "future": 0}
 
     fan = df[(df["main_genre"] == "Fantasy") & df["code"].isin(THREE_PRONG_CODES)]
     covers = []
     for r in fan.itertuples(index=False):
         stem = by_id.get(str(r.goodreads_ID))
         if not stem or pd.isna(r.year):
+            continue
+        if md5_of[stem] in placeholders:   # Goodreads "no cover" image
+            skipped["placeholder"] += 1
+            continue
+        if int(r.year) > this_year:        # not out yet
+            skipped["future"] += 1
             continue
         covers.append({
             "img": stem,
@@ -257,6 +276,8 @@ def build_covers(df: pd.DataFrame, thumbs: Path | None):
             **pub_fields(r),   # null until MASTER_FILE has the publisher columns
         })
     covers.sort(key=lambda c: (c["year"], c["author"] or "", c["title"] or ""))
+    print(f"Covers: left out {skipped['placeholder']} placeholder cover(s) and "
+          f"{skipped['future']} book(s) dated after {this_year}")
     return covers
 
 
