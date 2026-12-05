@@ -53,6 +53,13 @@
   --pop-6: #8fd16a;   /* lime */
   --pop-7: #ff8a3d;   /* tangerine */
 
+  /* Bookshelf outlines by publishing route (pop palette, so they match the bubble chart).
+     All pairs dE >= 18 under protan/deutan/tritan; self vs other is the closest (deutan 18).
+     Yellow and teal are under 3:1 on white, so every ring sits inside an ink frame. */
+  --pub-self: var(--pop-1);    /* hot pink */
+  --pub-trad: var(--pop-3);    /* sun yellow */
+  --pub-other: var(--pop-2);   /* teal */
+
   --col: 680px;      /* reading column */
   --wide: 1040px;    /* charts break out wider than the text */
 }
@@ -548,7 +555,7 @@ details.chart-table .table-wrap { max-height: 320px; overflow-y: auto; }
 .covers {
   position: relative;
   display: grid;
-  grid-template-columns: 200px 1fr;
+  grid-template-columns: 220px 1fr;
   border: var(--outline);
   border-radius: 16px;
   background: var(--surface);
@@ -560,11 +567,68 @@ details.chart-table .table-wrap { max-height: 320px; overflow-y: auto; }
   background: var(--bg-alt);
   padding: 2rem 1.25rem;
 }
-.cv-intro h3 { font-style: normal; font-weight: 800; font-size: 1.05rem; margin: 0 0 1.5rem; color: var(--ink); }
-.cv-intro p { font-size: 0.8rem; color: var(--ink-muted); line-height: 1.6; display: flex; gap: 0.6rem; }
-.cv-intro b { font-family: var(--display); font-weight: 800; font-size: 1.3rem; color: var(--accent); line-height: 1.1; }
+.cv-intro h3 {
+  font-family: var(--display);
+  font-style: normal;
+  font-weight: 800;
+  font-size: 1.4rem;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+  margin: 0 0 1.25rem;
+  color: var(--ink);
+}
+.cv-intro p { font-size: 0.8rem; color: var(--ink-soft); line-height: 1.5; display: flex; gap: 0.6rem; margin: 0 0 0.75rem; }
+.cv-intro b {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border: var(--outline);
+  border-radius: 50%;
+  background: var(--sun);
+  font: 800 0.8rem/1 var(--display);
+  color: var(--ink);
+}
+/* Publishing key: chips double as filters (click to spotlight one route) */
+.cv-key { margin-top: 0.25rem; }
+.cv-key-list { display: flex; flex-direction: column; gap: 0.4rem; margin: 0 0 0.6rem; padding: 0; list-style: none; }
+.cv-key-list li { margin: 0; }
+.cv-chip {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  font: 700 0.78rem/1.2 var(--sans);
+  color: var(--ink);
+  text-align: left;
+  background: var(--surface);
+  border: var(--outline);
+  border-radius: 999px;
+  padding: 0.3rem 0.7rem 0.3rem 0.35rem;
+  cursor: pointer;
+  transition: background 0.15s, transform 0.15s, box-shadow 0.15s;
+}
+.cv-chip i {   /* mini cover swatch: same ring as the covers */
+  flex: 0 0 auto;
+  width: 12px;
+  height: 17px;
+  border-radius: 2px;
+  background: var(--bg-alt);
+  box-shadow: inset 0 0 0 3px var(--c), 0 0 0 1.5px var(--ink);
+}
+.cv-chip.is-none i { box-shadow: 0 0 0 1.5px var(--ink-muted); }
+.cv-chip span { flex: 1; }
+.cv-chip em { font-style: normal; font-weight: 500; color: var(--ink-muted); font-variant-numeric: tabular-nums; }
+.cv-chip:hover { box-shadow: 2px 2px 0 var(--ink); transform: translate(-1px, -1px); }
+.cv-chip[aria-pressed="true"] { background: var(--sun); box-shadow: 2px 2px 0 var(--ink); }
+.cv-chip[aria-pressed="true"] em { color: var(--ink); }
+.cv-chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.cv-key-note { display: block !important; font-size: 0.72rem !important; color: var(--ink-muted) !important; }
+.cv-line { display: inline-block; width: 18px; height: 0; border-top: 3px solid var(--ink-soft); vertical-align: middle; margin-right: 0.25rem; }
+.cv-line.is-dashed { border-top-style: dashed; margin-left: 0.6rem; }
 .cv-main { position: relative; min-width: 0; }
-.cv-progress { height: 4px; background: transparent; }
+.cv-progress { height: 6px; background: var(--bg-alt); border-bottom: var(--outline); }
 .cv-progress span { display: block; height: 100%; width: 0; background: var(--accent); transition: width 0.08s linear; }
 .cv-strip {
   display: flex;
@@ -579,13 +643,16 @@ details.chart-table .table-wrap { max-height: 320px; overflow-y: auto; }
 .cv-strip::after { content: ''; flex: 0 0 1px; }   /* keeps right padding when scrolled to the end */
 .cv-year { flex: 0 0 auto; }
 .cv-year h3 {
+  font-family: var(--display);
   font-style: normal;
   font-weight: 800;
-  font-size: 1.1rem;
-  color: var(--accent);
+  font-size: 1.25rem;
+  letter-spacing: -0.02em;
+  color: var(--ink);
   margin: 0;
 }
-.cv-year p { font-size: 0.75rem; color: var(--ink-muted); margin: 0 0 0.75rem; }
+.cv-year p { font-size: 0.75rem; color: var(--ink-muted); margin: 0 0 0.75rem; font-variant-numeric: tabular-nums; }
+.cv-year p b { color: var(--ink); }
 .cv-grid {
   display: grid;
   grid-auto-flow: column;
@@ -604,12 +671,28 @@ details.chart-table .table-wrap { max-height: 320px; overflow-y: auto; }
   overflow: hidden;
 }
 .cv-cover img { display: block; width: 77px; height: 118px; object-fit: cover; }
-.cv-cover:hover, .cv-cover:focus-visible, .cv-cover.active {
-  transform: scale(1.05);
-  box-shadow: 4px 4px 0 var(--ink);
-  outline: none;
+/* Publishing ring: colored band inside an ink frame, so yellow/teal still read on white.
+   Solid = confirmed, dashed = likely. No --pub (data not in yet) = plain cover, as before. */
+.cv-cover[data-pub] { position: relative; box-shadow: 0 0 0 1.5px var(--ink), 3px 3px 0 0.5px var(--ink); }
+.cv-cover[data-pub]::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 4px solid var(--pub);
+  border-radius: 4px;
+  pointer-events: none;
 }
-.cv-cover.active { box-shadow: 0 0 0 3px var(--accent), 4px 4px 0 var(--ink); }
+.cv-cover[data-conf="likely"]::after { border-style: dashed; }
+.cv-cover { transition: transform 0.2s, box-shadow 0.2s, opacity 0.25s, filter 0.25s; }
+.cv-strip.is-filtered .cv-cover:not(.is-match) { opacity: 0.22; filter: grayscale(1); }
+.cv-strip.is-filtered .cv-cover:not(.is-match):hover { opacity: 0.6; }
+.cv-cover:hover, .cv-cover:focus-visible, .cv-cover.active {
+  transform: scale(1.06);
+  box-shadow: 0 0 0 1.5px var(--ink), 4px 4px 0 1px var(--ink);
+  outline: none;
+  z-index: 1;
+}
+.cv-cover.active { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent), 5px 5px 0 3px var(--ink); }
 .cv-hint {
   position: absolute;
   right: 1rem;
@@ -651,7 +734,12 @@ details.chart-table .table-wrap { max-height: 320px; overflow-y: auto; }
 }
 .cv-head { display: flex; gap: 0.75rem; margin-bottom: 0.75rem; }
 .cv-head img { width: 80px; height: auto; border-radius: 4px; flex-shrink: 0; align-self: flex-start; }
-.cv-head h4 { margin: 0 1rem 0.25rem 0; font-size: 1.05rem; line-height: 1.25; }
+.cv-head h4 { margin: 0 1rem 0.25rem 0; font: 800 1.1rem/1.2 var(--display); letter-spacing: -0.01em; }
+.cv-pub { display: flex; align-items: center; gap: 0.4rem; font-weight: 700; color: var(--ink); }
+.cv-pub i { width: 10px; height: 14px; border-radius: 2px; box-shadow: inset 0 0 0 3px var(--c), 0 0 0 1.5px var(--ink); flex: 0 0 auto; }
+.cv-pub-basis { font-size: 0.75rem !important; color: var(--ink-muted); }
+.cv-tip .cv-tip-pub { display: flex; align-items: center; gap: 0.35rem; margin-top: 0.25rem; color: var(--ink); font-weight: 700; }
+.cv-tip .cv-tip-pub i { width: 9px; height: 13px; border-radius: 2px; box-shadow: inset 0 0 0 3px var(--c), 0 0 0 1.5px var(--ink); }
 .cv-head p { margin: 0 0 0.2rem; font-size: 0.8125rem; }
 .cv-series { font-style: italic; color: var(--ink-muted); }
 .cv-author { font-weight: 700; }
@@ -659,10 +747,13 @@ details.chart-table .table-wrap { max-height: 320px; overflow-y: auto; }
 .cv-summary { font-size: 0.8125rem; line-height: 1.6; color: var(--ink-soft); }
 @media (max-width: 700px) {
   .covers { grid-template-columns: 1fr; }
-  .cv-intro { border-right: 0; border-bottom: 1px solid var(--rule); padding: 1rem 1.25rem; }
+  .cv-intro { border-right: 0; border-bottom: var(--outline); padding: 1rem 1.25rem; }
   .cv-intro h3 { margin-bottom: 0.5rem; }
   .cv-intro p { margin-bottom: 0.25rem; }
   .cv-grid { grid-template-rows: repeat(3, 118px); }
+  .cv-key-list { flex-direction: row; flex-wrap: wrap; }
+  .cv-key-list li { flex: 0 0 auto; }
+  .cv-chip { width: auto; }
   .cv-panel { position: fixed; top: auto; left: 12px; right: 12px; bottom: 12px; width: auto; max-height: 70vh; }
 }
 

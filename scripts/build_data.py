@@ -10,7 +10,8 @@ Run this whenever the master spreadsheet changes (e.g. after add_books.py):
 Writes:
     data/books.json   every 3-prong title (counts, bubble timeline, top-10 table)
     data/words.json   slot words, Sankey links, title-generator lookup (needs nltk)
-    data/covers.json  fantasy titles with a cover thumbnail, incl. summaries
+    data/covers.json  fantasy titles with a cover thumbnail, incl. summaries and
+                      publishing status (pub / pub_conf / publisher, null if missing)
     assets/covers/    thumbnails copied from covers_thumb (only new/changed files)
 
 Why: the browser can't read Excel cheaply, and the word analysis needs NLTK,
@@ -75,6 +76,27 @@ def load(source: Path) -> pd.DataFrame:
     return df
 
 
+# Publisher fields from the backfill (publisher.py / add_books.py). Older spreadsheets
+# don't have these columns yet, so every reader goes through pub_fields(), which
+# returns nulls instead of failing.
+PUB_STATUS = {"self", "trad", "unknown"}
+PUB_CONFIDENCE = {"confirmed", "likely"}
+
+
+def pub_fields(r) -> dict:
+    """Row -> {'pub': 'self'|'trad'|'unknown'|None, 'pub_conf': ..., 'publisher': ...}."""
+    def text(name):
+        v = getattr(r, name, None)
+        return str(v).strip() if v is not None and not pd.isna(v) and str(v).strip() else None
+    status = (text("pub_status") or "").lower()
+    conf = (text("pub_confidence") or "").lower()
+    return {
+        "pub": status if status in PUB_STATUS else None,
+        "pub_conf": conf if conf in PUB_CONFIDENCE else None,
+        "publisher": text("publisher"),
+    }
+
+
 def to_code(value):
     """'3A' -> '3A'; old numbers (1, 1.0, '14') -> new codes; blanks -> None."""
     if pd.isna(value) or not str(value).strip():
@@ -100,6 +122,7 @@ def build_books(df: pd.DataFrame) -> dict:
         "code": r.code,
         "format": clean(r.Format),
         "series": clean(r.series),
+        "pub": pub_fields(r)["pub"],
     } for r in df.itertuples(index=False)]
 
     return {
@@ -231,6 +254,7 @@ def build_covers(df: pd.DataFrame, thumbs: Path | None):
             "order": clean(r.series_order),
             "summary": clean(r.Summary),
             "id": r.goodreads_ID,
+            **pub_fields(r),   # null until MASTER_FILE has the publisher columns
         })
     covers.sort(key=lambda c: (c["year"], c["author"] or "", c["title"] or ""))
     return covers
@@ -260,6 +284,9 @@ def main():
     covers = build_covers(df, thumbs)
     kb = write_json("covers.json", covers)
     print(f"covers.json: {len(covers)} covers ({kb:.0f} KB)")
+    tagged = sum(1 for c in covers if c["pub"])
+    print(f"  publishing status on {tagged} of {len(covers)} covers"
+          + ("" if tagged else " (no pub_status column yet: outlines stay neutral)"))
 
 
 if __name__ == "__main__":
