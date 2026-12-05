@@ -15,6 +15,15 @@ function fillStats(meta) {
   });
 }
 
+// ---------- 3-prong code key (methodology): titles per pattern code ----------
+function fillCodeCounts(books) {
+  const counts = {};
+  books.forEach((b) => { counts[b.code] = (counts[b.code] || 0) + 1; });
+  document.querySelectorAll('[data-code-count]').forEach((el) => {
+    el.textContent = fmt.format(counts[el.dataset.codeCount] || 0);
+  });
+}
+
 // ---------- Top 10 most-rated table ----------
 function renderTop10(books) {
   const top = [...books].sort((a, b) => b.ratings - a.ratings).slice(0, 10);
@@ -74,6 +83,7 @@ loadBooks()
   .then(({ meta, books }) => {
     fillStats(meta);
     renderTop10(books);
+    fillCodeCounts(books);
     initBubble(books);
     initWaning(books);
   })

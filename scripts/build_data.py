@@ -38,11 +38,15 @@ COVERS_DIR = ROOT / "assets" / "covers"
 LEADING_ARTICLES = re.compile(r"^(a|an|the)\s+", re.IGNORECASE)
 PATTERN_OF = re.compile(r"^(.*?)\s+of\s+(.*?)\s+(?:and|&)\s+(.*?)$", re.IGNORECASE)
 PATTERN_SO = re.compile(r"^(?:A|The)?\s*(.*?)\s+(?:So|This)\s+(.*?)\s+(?:and|&)\s+(.*?)$", re.IGNORECASE)
-# Code 14, the mirrored shape: "The Wolf and the Crown of Blood" -> wolf / crown / blood (reading order)
+# Code 3E, the mirrored shape: "The Wolf and the Crown of Blood" -> wolf / crown / blood (reading order)
 PATTERN_AND_THE = re.compile(r"^(.*?)\s+(?:and|&)\s+the\s+(.*?)\s+of\s+(?:the\s+)?(.*?)$", re.IGNORECASE)
 
-# Structure codes that count as 3-prong. Keep in step with add_books.py / pipeline/titles.py.
-THREE_PRONG_CODES = [1, 2, 3, 4, 5, 14]
+# Title pattern codes (see pipeline/titles.py on the Mac). The first character is the group:
+# 3 = 3-prong, 4 = 4-prong (counted with 3-prong), 2 = 2-prong, 1 / X = other.
+THREE_PRONG_CODES = ["3A", "3B", "3C", "3D", "3E", "4A"]
+# Before 2026-12-05 the spreadsheet had numeric structure_code; read those too.
+OLD_TO_NEW = {1: "3A", 2: "3B", 3: "3C", 4: "3D", 5: "4A", 14: "3E",
+              9: "2A", 8: "2B", 7: "2C", 6: "2D", 11: "1A", 12: "1B", 10: "1C", 13: "X"}
 SANKEY_MIN = 3        # pairs need at least this many titles to show in a Sankey
 SANKEY_BOOKS = 15     # tooltip shows up to this many titles per link
 SLOT_TOP = 10         # rows in each "top words" table
@@ -66,7 +70,19 @@ def load(source: Path) -> pd.DataFrame:
     df = df.rename(columns={"Total Ratings": "total_ratings", "Total Reviews": "total_reviews",
                             "series order": "series_order"})
     df["year"] = pd.to_datetime(df["Publication Date"], errors="coerce").dt.year
+    df["code"] = df["pattern_code"] if "pattern_code" in df.columns else df["structure_code"]
+    df["code"] = df["code"].map(to_code)
     return df
+
+
+def to_code(value):
+    """'3A' -> '3A'; old numbers (1, 1.0, '14') -> new codes; blanks -> None."""
+    if pd.isna(value) or not str(value).strip():
+        return None
+    try:
+        return OLD_TO_NEW.get(int(float(value)))
+    except ValueError:
+        return str(value).strip().upper()
 
 
 # ---------------------------------------------------------------- books.json
@@ -81,7 +97,7 @@ def build_books(df: pd.DataFrame) -> dict:
         "ratings": int(r.total_ratings) if pd.notna(r.total_ratings) else 0,
         "reviews": int(r.total_reviews) if pd.notna(r.total_reviews) else 0,
         "genre": clean(r.main_genre),
-        "code": int(r.structure_code),
+        "code": r.code,
         "format": clean(r.Format),
         "series": clean(r.series),
     } for r in df.itertuples(index=False)]
@@ -101,8 +117,9 @@ def build_books(df: pd.DataFrame) -> dict:
 def split_slots(title, code, clean_word):
     """'A Court of Thorns and Roses' -> ('court', 'thorn', 'rose'), or None."""
     t = title.split(":")[0].strip() if isinstance(title, str) else ""
-    pattern = {1: PATTERN_OF, 2: PATTERN_OF, 3: PATTERN_SO, 4: PATTERN_SO, 14: PATTERN_AND_THE}.get(code)
-    m = pattern.match(t) if pattern else None     # code 5 has four slots: left out of slot charts
+    pattern = {"3A": PATTERN_OF, "3B": PATTERN_OF, "3C": PATTERN_SO, "3D": PATTERN_SO,
+               "3E": PATTERN_AND_THE}.get(code)
+    m = pattern.match(t) if pattern else None     # 4A has four slots: left out of slot charts
     return tuple(clean_word(w) for w in m.groups()) if m else None
 
 
@@ -122,7 +139,7 @@ def build_words(df: pd.DataFrame):
         w = lemma.lemmatize(LEADING_ARTICLES.sub("", w.strip()).lower())
         return w if w and w not in stop else None
 
-    df = df[df["structure_code"].isin(THREE_PRONG_CODES)].sort_values("total_ratings", ascending=False)
+    df = df[df["code"].isin(THREE_PRONG_CODES)].sort_values("total_ratings", ascending=False)
 
     pos_all = [defaultdict(int) for _ in range(3)]     # top-words tables (all genres)
     pos_fan = [defaultdict(int) for _ in range(3)]     # slot machine + generator (fantasy)
@@ -131,7 +148,7 @@ def build_words(df: pd.DataFrame):
     lookup = []                                        # generator: existing titles
 
     for r in df.itertuples(index=False):
-        slots = split_slots(r.title, r.structure_code, clean_word)
+        slots = split_slots(r.title, r.code, clean_word)
         if not slots:
             continue
         fantasy = r.main_genre == "Fantasy"
@@ -199,7 +216,7 @@ def build_covers(df: pd.DataFrame, thumbs: Path | None):
     for f in COVERS_DIR.glob("*.jpg"):
         by_id.setdefault(f.stem.split("_", 1)[0], f.stem)
 
-    fan = df[(df["main_genre"] == "Fantasy") & df["structure_code"].isin(THREE_PRONG_CODES)]
+    fan = df[(df["main_genre"] == "Fantasy") & df["code"].isin(THREE_PRONG_CODES)]
     covers = []
     for r in fan.itertuples(index=False):
         stem = by_id.get(str(r.goodreads_ID))
