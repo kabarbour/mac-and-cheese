@@ -2,6 +2,13 @@
 // Moved out of website.py (BUBBLE_HIGHLIGHTS / YEAR_ANNOTATIONS) so wording
 // changes never touch chart code. Use \n for line breaks: SVG text doesn't wrap.
 
+// Card header and footer. Draft wording: edit freely.
+export const CARD = {
+  title: 'Every 3-prong title, by year',
+  sub: 'One circle per book, sized by Goodreads reviews and colored by genre.',
+  foot: '3-prong titles in the dataset, 2000–2026.',
+};
+
 // Book callouts. Keys must match the dataset title exactly.
 export const HIGHLIGHTS = {
   'A Breath of Snow and Ashes': 'Outlander #6 (2005)\nAn early highly reviewed/popular 3-prong title',

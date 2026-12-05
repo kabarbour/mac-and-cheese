@@ -7,9 +7,12 @@
 // - Data comes from data/books.json; annotation copy lives in bubble-notes.js.
 // - Compact mode under 720px: smaller bubbles, shorter bands, no callouts
 //   (they need ~200px of side room that a phone doesn't have).
+// - Roulette Pop styling, shared with the Semantics / Word Connections cards:
+//   .chart-card shell, HTML legend (.sem-legend), white sticker tooltip
+//   (.sem-tip), ink outlines. All colors and fonts come from data.js tokens.
 
 import { theme, fmt, esc, alpha, genreColors, genreFallback } from '../data.js';
-import { HIGHLIGHTS, YEAR_NOTES } from './bubble-notes.js';
+import { CARD, HIGHLIGHTS, YEAR_NOTES } from './bubble-notes.js';
 
 const YEAR_START = 2000;
 const YEAR_END = 2026;
@@ -32,13 +35,18 @@ function makeLCG(seed) {
 function layoutFor(W) {
   const compact = W < 720;
   return compact
-    ? { compact, LPAD: 58, RPAD: 8, TPAD: 120, BPAD: 50, rMax: 62, bandScale: 0.62, yearFont: 15 }
+    ? { compact, LPAD: 62, RPAD: 4, TPAD: 12, BPAD: 12, rMax: 62, bandScale: 0.62, yearFont: 15 }
     // rMax shrinks on mid-size screens so clusters leave room for side callouts
-    : { compact, LPAD: 90, RPAD: 24, TPAD: 60, BPAD: 80, rMax: Math.max(80, Math.min(130, W * 0.105)), bandScale: 1, yearFont: 20 };
+    : { compact, LPAD: 84, RPAD: 8, TPAD: 16, BPAD: 16, rMax: Math.max(80, Math.min(130, W * 0.105)), bandScale: 1, yearFont: 20 };
 }
 
 // Size-legend samples (reviews, label)
 const SIZE_SAMPLES = [[1000, '1K'], [50000, '50K'], [200000, '200K']];
+
+// Bubble look. Resting bubbles are slightly see-through so overlaps read; called-out
+// and hovered ones go solid with the theme's ink outline.
+const FILL_OPACITY = 0.82;
+const ringOn = (sel, w) => sel.attr('fill-opacity', 1).attr('stroke', theme.ink).attr('stroke-width', w);
 
 function bandBase(n) {
   if (!n) return 36;
@@ -59,39 +67,56 @@ export function initBubble(allBooks) {
   const books = allBooks.filter((b) => b.year != null && b.year >= YEAR_START && b.year <= YEAR_END);
   const maxRev = d3.max(books, (d) => d.reviews) || 1;
 
+  // Card shell is built here (not in index.html) so the chart owns its own markup.
   host.innerHTML = '';
-  const svgEl = d3.select(host).append('svg').attr('role', 'img')
+  host.classList.add('chart-card', 'bubble-card');
+  const root = d3.select(host);
+  const head = root.append('div').attr('class', 'chart-head');
+  const headText = head.append('div').attr('class', 'bubble-head-text');
+  headText.append('p').attr('class', 'chart-title').text(CARD.title);
+  headText.append('p').attr('class', 'chart-sub').text(CARD.sub);
+  const sizeKey = head.append('div').attr('class', 'bubble-size-key').attr('aria-hidden', 'true');
+
+  // Genre legend: same swatch list as the Semantics charts, with counts
+  const counts = d3.rollup(books, (v) => v.length, (d) => d.genre);
+  root.append('ul').attr('class', 'sem-legend bubble-legend').attr('aria-label', 'Genres')
+    .selectAll('li')
+    .data(Object.entries(COLORS).filter(([g]) => counts.has(g)))
+    .join('li')
+    .style('--c', ([, c]) => c)
+    .html(([g]) => `${esc(g)} <span class="bubble-legend-n">${fmt.format(counts.get(g))}</span>`);
+
+  const plot = root.append('div').attr('class', 'bubble-plot');
+  const svgEl = plot.append('svg').attr('class', 'bubble-svg').attr('role', 'img')
     .attr('aria-label', 'Bubble timeline of 3-prong titles by year. Bubbles grow sharply after 2015 and are mostly Fantasy.');
-  const tip = d3.select(host).append('div').attr('class', 'bubble-tip');
+  const foot = root.append('p').attr('class', 'chart-foot bubble-foot');
+  const tip = root.append('div').attr('class', 'sem-tip bubble-tip').attr('role', 'tooltip');
 
   // ---------- tooltip ----------
   function showTip(e, d) {
+    const color = COLORS[d.genre] || FALLBACK;
     tip.html(
-      `<div class="tt">${esc(d.title)}</div>` +
-      `<div class="ta">${esc(d.author)}</div>` +
-      `<div class="tm">${esc(d.genre ?? 'Unknown')} · ${d.year}</div>` +
-      `<div class="tm">${fmt.format(d.reviews)} reviews</div>`,
-    ).style('opacity', 1);
+      `<strong style="--c:${color}">${esc(d.title)}</strong>` +
+      `<div class="count">${esc(d.author)}</div>` +
+      `<div class="bubble-tip-n"><b>${fmt.format(d.reviews)}</b> reviews</div>` +
+      `<em>${esc(d.genre ?? 'Unknown')} · ${d.year}</em>`,
+    ).style('display', 'block');
     moveTip(e);
   }
   function moveTip(e) {
     // Keep the tip on screen: flip to the left of the cursor near the right edge
     const tw = tip.node().offsetWidth;
     const flip = e.clientX + 16 + tw > window.innerWidth - 8;
-    tip.style('left', `${flip ? e.clientX - 16 - tw : e.clientX + 16}px`)
+    tip.style('left', `${Math.max(8, flip ? e.clientX - 16 - tw : e.clientX + 16)}px`)
       .style('top', `${e.clientY - 12}px`);
   }
-  function hideTip() { tip.style('opacity', 0); }
+  function hideTip() { tip.style('display', 'none'); }
 
   // ---------- draw ----------
   function draw(W) {
     const L = layoutFor(W);
     const BUBBLE_W = W - L.LPAD - L.RPAD;
     const rScale = d3.scaleSqrt().domain([0, maxRev]).range([L.compact ? 3 : 5, L.rMax]);
-    if (!L.compact) {
-      const biggest = d3.max(SIZE_SAMPLES.filter(([r]) => r <= maxRev), ([r]) => rScale(r)) || 0;
-      L.TPAD = Math.max(110, 2 * biggest + 56);
-    }
 
     const byYear = new Map();
     for (const b of books) {
@@ -118,9 +143,10 @@ export function initBubble(allBooks) {
     svg.append('line')
       .attr('x1', L.LPAD).attr('y1', L.TPAD - 10)
       .attr('x2', L.LPAD).attr('y2', TOTAL_H - L.BPAD + 10)
-      .attr('stroke', alpha(theme.ink, .08));
+      .attr('stroke', alpha(theme.ink, .18)).attr('stroke-width', 1.5);
 
     const allNodes = [];
+    const gridG = svg.append('g');      // band separators sit under the bubbles
     const circlesG = svg.append('g');
 
     for (let year = YEAR_START; year <= YEAR_END; year++) {
@@ -132,9 +158,9 @@ export function initBubble(allBooks) {
 
       if (year > YEAR_START) {
         const sepY = cy - h / 2 - GAP / 2;
-        svg.append('line')
+        gridG.append('line')
           .attr('x1', L.LPAD).attr('y1', sepY).attr('x2', W - L.RPAD).attr('y2', sepY)
-          .attr('stroke', alpha(theme.ink, .07)).attr('stroke-width', 0.5);
+          .attr('stroke', theme.grid).attr('stroke-width', 1);
       }
 
       svg.append('text')
@@ -142,8 +168,9 @@ export function initBubble(allBooks) {
         .attr('dominant-baseline', 'middle').attr('text-anchor', 'end')
         .style('font-family', theme.display)
         .style('font-size', has ? `${L.yearFont}px` : '12px')
-        .style('font-weight', 700)
-        .style('fill', has ? theme.accent : alpha(theme.ink, .12))
+        .style('font-weight', 800)
+        .style('letter-spacing', '-0.02em')
+        .style('fill', has ? theme.ink : alpha(theme.ink, .2))
         .text(year);
 
       if (!has) continue;
@@ -152,7 +179,7 @@ export function initBubble(allBooks) {
         .attr('x', L.LPAD - 10).attr('y', cy + (L.compact ? 16 : 20))
         .attr('dominant-baseline', 'middle').attr('text-anchor', 'end')
         .style('font-family', theme.sans).style('font-size', '11px')
-        .style('fill', alpha(theme.ink, .4))
+        .style('fill', theme.inkMuted)
         .text(`${band.length} book${band.length === 1 ? '' : 's'}`);
 
       const rng = makeLCG(year * 37 + 13);
@@ -177,51 +204,49 @@ export function initBubble(allBooks) {
       allNodes.push(...nodes);
     }
 
-    const hl = (d) => !!HIGHLIGHTS[d.title];
+    // Outline called-out books, but only where the callouts are drawn (not on phones)
+    const hl = (d) => !L.compact && !!HIGHLIGHTS[d.title];
+    const rest = (sel) => sel
+      .attr('fill-opacity', (d) => (hl(d) ? 1 : FILL_OPACITY))
+      .attr('stroke', (d) => (hl(d) ? theme.ink : theme.surface))
+      .attr('stroke-width', (d) => (hl(d) ? 1.5 : 0.75));
     circlesG.selectAll('circle')
       .data(allNodes)
       .join('circle')
       .attr('cx', (d) => d.x).attr('cy', (d) => d.y).attr('r', (d) => d.r)
       .attr('fill', (d) => COLORS[d.genre] || FALLBACK)
-      .attr('opacity', (d) => (hl(d) ? 1 : 0.72))
-      .attr('stroke', (d) => (hl(d) ? theme.surface : 'none'))
-      .attr('stroke-width', (d) => (hl(d) ? 1.5 : 0))
+      .call(rest)
       .style('cursor', 'pointer')
       .on('pointerenter', function (e, d) {
-        d3.select(this).attr('opacity', 1).attr('stroke', theme.surface).attr('stroke-width', 1.5);
+        d3.select(this).raise().call(ringOn, 2.5);
         showTip(e, d);
       })
       .on('pointermove', moveTip)
-      .on('pointerleave', function (e, d) {
-        d3.select(this)
-          .attr('opacity', hl(d) ? 1 : 0.72)
-          .attr('stroke', hl(d) ? theme.surface : 'none')
-          .attr('stroke-width', hl(d) ? 1.5 : 0);
+      .on('click', (e, d) => showTip(e, d))   // touch: a tap may not send pointerenter
+      .on('pointerleave', function () {
+        d3.select(this).call(rest);
         hideTip();
       });
 
     if (!L.compact) drawAnnotations(svg, allNodes, bandCY, W, L, BUBBLE_W);
-    drawLegends(svg, allNodes, rScale, maxRev, L);
-
-    svg.append('text')
-      .attr('x', L.LPAD + BUBBLE_W / 2).attr('y', TOTAL_H - 24)
-      .attr('text-anchor', 'middle')
-      .style('font-family', theme.sans).style('font-size', '10px')
-      .style('fill', alpha(theme.ink, .4))
-      .text(`3-prong titles in the dataset, ${YEAR_START}–${YEAR_END} · ${L.compact ? 'tap' : 'hover'} any circle for details`);
+    // Desktop: the key floats in the empty top-right of the plot (the early years
+    // are sparse and centered). Phone: no spare room there, so it joins the header.
+    (L.compact ? head : plot).node().appendChild(sizeKey.node());
+    drawSizeKey(sizeKey, rScale, maxRev, L);
+    foot.text(`${CARD.foot} ${L.compact ? 'Tap' : 'Hover'} any circle for details.`);
   }
 
   // ---------- resize ----------
   let lastW = 0;
   let timer;
   const render = () => {
-    const W = Math.round(host.clientWidth);
+    const W = Math.round(plot.node().clientWidth);
     if (!W || W === lastW) return;
     lastW = W;
     draw(W);
   };
   render();
-  new ResizeObserver(() => { clearTimeout(timer); timer = setTimeout(render, 150); }).observe(host);
+  new ResizeObserver(() => { clearTimeout(timer); timer = setTimeout(render, 150); }).observe(plot.node());
 
   // Touch: tapping empty space hides a lingering tooltip
   document.addEventListener('pointerdown', (e) => {
@@ -275,8 +300,8 @@ function drawAnnotations(svg, allNodes, bandCY, W, L, BUBBLE_W) {
   const g = svg.append('g').attr('pointer-events', 'none');
   const ink = theme.ink;
   const labelGroups = [];
-  // Cream halo behind label text so it stays readable where it crosses a bubble
-  const halo = (t) => t.attr('stroke', theme.bg).attr('stroke-width', 4)
+  // Card-colored halo behind label text so it stays readable where it crosses a bubble
+  const halo = (t) => t.attr('stroke', theme.surface).attr('stroke-width', 4)
     .attr('stroke-linejoin', 'round').style('paint-order', 'stroke');
 
   for (const { n, lines, tipX, anchor, edgeX, labelY } of placements) {
@@ -287,19 +312,20 @@ function drawAnnotations(svg, allNodes, bandCY, W, L, BUBBLE_W) {
       : `M${edgeX},${n.y} L${tipX},${n.y}`;
     g.append('path').attr('d', path)
       .attr('stroke', ink).attr('stroke-width', 0.7).attr('fill', 'none')
-      .attr('stroke-dasharray', '2.5,2.5').attr('opacity', 0.45);
-    g.append('circle').attr('cx', edgeX).attr('cy', n.y).attr('r', 2)
-      .attr('fill', ink).attr('opacity', 0.42);
+      .attr('stroke-dasharray', '2.5,2.5').attr('opacity', 0.55);
+    g.append('circle').attr('cx', edgeX).attr('cy', n.y).attr('r', 2.5)
+      .attr('fill', ink);
     const tg = g.append('g');
     labelGroups.push(tg);
     lines.forEach((ln, i) => {
       halo(tg.append('text'))
         .attr('x', textX).attr('y', labelY + offsetY + i * LINE_H)
         .attr('dominant-baseline', 'middle').attr('text-anchor', anchor)
-        .style('font-family', theme.sans)
-        .style('font-size', i === 0 ? '14px' : '13px')
-        .style('font-weight', i === 0 ? 500 : 400)
-        .style('fill', ink).style('opacity', i === 0 ? 0.85 : 0.65)
+        .style('font-family', i === 0 ? theme.display : theme.sans)
+        .style('font-size', i === 0 ? '14.5px' : '13px')
+        .style('font-weight', i === 0 ? 700 : 400)
+        .style('letter-spacing', i === 0 ? '-0.01em' : null)
+        .style('fill', i === 0 ? ink : theme.inkSoft)
         .text(ln);
     });
   }
@@ -323,17 +349,18 @@ function drawAnnotations(svg, allNodes, bandCY, W, L, BUBBLE_W) {
     const offsetY = -((lines.length - 1) * LINE_H) / 2;
 
     g.append('line').attr('x1', edgeX).attr('y1', cy).attr('x2', tipX).attr('y2', cy)
-      .attr('stroke', theme.inkSoft).attr('stroke-width', 1.5).attr('opacity', 0.7);
-    g.append('line').attr('x1', edgeX).attr('y1', cy - 7).attr('x2', edgeX).attr('y2', cy + 7)
-      .attr('stroke', theme.inkSoft).attr('stroke-width', 1.5).attr('opacity', 0.7);
+      .attr('stroke', theme.ink).attr('stroke-width', 1.5);
+    g.append('line').attr('x1', edgeX).attr('y1', cy - 8).attr('x2', edgeX).attr('y2', cy + 8)
+      .attr('stroke', theme.ink).attr('stroke-width', 2).attr('stroke-linecap', 'round');
     const tg = g.append('g');
     labelGroups.push(tg);
     lines.forEach((ln, i) => {
       halo(tg.append('text'))
         .attr('x', textX).attr('y', cy + offsetY + i * LINE_H)
         .attr('dominant-baseline', 'middle').attr('text-anchor', anchor)
-        .style('font-family', theme.sans).style('font-size', '15px')
-        .style('fill', theme.ink).style('opacity', 0.9)
+        .style('font-family', theme.sans).style('font-size', '14.5px')
+        .style('font-weight', i === 0 ? 700 : 400)
+        .style('fill', i === 0 ? theme.ink : theme.inkSoft)
         .text(ln);
     });
   }
@@ -350,43 +377,27 @@ function drawAnnotations(svg, allNodes, bandCY, W, L, BUBBLE_W) {
   }
 }
 
-// ---------- legends ----------
-function drawLegends(svg, allNodes, rScale, maxRev, L) {
-  const present = Object.entries(COLORS).filter(([g]) => allNodes.some((n) => n.genre === g));
-  const cols = L.compact ? 2 : 2;
-  const colW = L.compact ? 128 : 155;
-  const x0 = L.compact ? 12 : L.LPAD + 14;
-  const legG = svg.append('g').attr('transform', `translate(${x0},14)`);
-
-  const cap = (sel, t) => sel.style('font-family', theme.sans).style('font-size', '8.5px')
-    .style('font-weight', 500).style('fill', alpha(theme.ink, .45)).style('letter-spacing', '.1em').text(t);
-
-  cap(legG.append('text'), 'GENRE');
-  present.forEach(([genre, color], i) => {
-    const rx = (i % cols) * colW;
-    const ry = 14 + Math.floor(i / cols) * 17;
-    legG.append('circle').attr('cx', rx + 5).attr('cy', ry).attr('r', 4.5).attr('fill', color).attr('opacity', 0.85);
-    legG.append('text').attr('x', rx + 14).attr('y', ry + 4)
-      .style('font-family', theme.sans).style('font-size', '10px').style('fill', alpha(theme.ink, .7))
-      .text(genre);
-  });
-
-  if (L.compact) return;   // size legend doesn't fit above the first band on phones
-
-  // Size legend: circles sit on a shared baseline to the right of the genre list
-  const sx0 = x0 + cols * colW + 30;
-  const baseline = L.TPAD - 30;
-  cap(svg.append('text').attr('x', sx0).attr('y', 14), 'CIRCLE SIZE = TOTAL REVIEWS');
-  let sx = sx0;
-  for (const [rev, lbl] of SIZE_SAMPLES) {
-    if (rev > maxRev) continue;
-    const r = rScale(rev);
-    sx += r;
-    svg.append('circle').attr('cx', sx).attr('cy', baseline - r).attr('r', r)
-      .attr('fill', 'none').attr('stroke', alpha(theme.ink, .32)).attr('stroke-width', 0.8);
-    svg.append('text').attr('x', sx).attr('y', baseline + 12).attr('text-anchor', 'middle')
-      .style('font-family', theme.sans).style('font-size', '9px').style('fill', alpha(theme.ink, .5))
+// ---------- size key (card header) ----------
+// Drawn from the live rScale so the sample circles match the bubbles at every width.
+function drawSizeKey(host, rScale, maxRev, L) {
+  host.selectAll('*').remove();
+  const samples = SIZE_SAMPLES.filter(([rev]) => rev <= maxRev);
+  if (!samples.length) return;
+  const rs = samples.map(([rev]) => rScale(rev));
+  const gap = 10;
+  const w = d3.sum(rs, (r) => 2 * r) + gap * (rs.length - 1) + 2;
+  const h = 2 * d3.max(rs) + 18;
+  host.append('span').attr('class', 'bubble-size-cap').text('Reviews');
+  const svg = host.append('svg').attr('width', w).attr('height', h).attr('viewBox', `0 0 ${w} ${h}`);
+  let x = 1;
+  samples.forEach(([, lbl], i) => {
+    const r = rs[i];
+    x += r;
+    svg.append('circle').attr('cx', x).attr('cy', h - 18 - r).attr('r', r)
+      .attr('fill', theme.bgAlt).attr('stroke', theme.ink).attr('stroke-width', 1.25);
+    svg.append('text').attr('x', x).attr('y', h - 3).attr('text-anchor', 'middle')
+      .style('font', `700 ${L.compact ? 10 : 11}px ${theme.sans}`).style('fill', theme.inkMuted)
       .text(lbl);
-    sx += r + 14;
-  }
+    x += r + gap;
+  });
 }
