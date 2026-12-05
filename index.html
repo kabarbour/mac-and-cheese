@@ -358,14 +358,14 @@
       <div class="chart-head">
         <div>
           <p class="chart-title">3-prong titles published each year</p>
-          <p class="chart-sub" id="waning-sub">All genres, 2000 to 2026</p>
+          <p class="chart-sub" id="waning-sub">Fantasy vs. every other genre, 2000 to 2026</p>
         </div>
-        <div class="segmented" role="group" aria-label="Filter by genre">
-          <button type="button" data-genre="all" aria-pressed="true">All genres</button>
-          <button type="button" data-genre="Fantasy" aria-pressed="false">Fantasy only</button>
-        </div>
+        <ul class="sem-legend" id="waning-legend" aria-label="Legend">
+          <li style="--c: var(--fantasy)">Fantasy</li>
+          <li style="--c: var(--other)">Other genres</li>
+        </ul>
       </div>
-      <div class="chart" id="waning-chart" role="img" aria-label="Line chart of 3-prong titles published per year, peaking in 2023 and dropping after">
+      <div class="chart" id="waning-chart" role="img" aria-label="Stacked area chart of 3-prong titles published per year. Fantasy grows from about half of each year's titles before 2015 to over 90 percent from 2020 on, peaking in 2023; other genres stay at a handful a year.">
         <div class="chart-status">Loading chart...</div>
       </div>
       <p class="chart-foot">Shaded years were scraped in March 2026 and are probably undercounted: Goodreads search favors older, heavily rated books.</p>
