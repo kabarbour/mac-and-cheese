@@ -8,7 +8,7 @@
 
 import { loadCovers, whenNear, esc, goodreads, fmt } from '../data.js';
 
-const ROWS = 5;   // covers per column, same as the original
+const ROWS = 7;   // covers per column on desktop: keep in step with --cv-rows in style.css
 
 // Publishing routes, in key order. Colors come from the --pub-* tokens in style.css.
 const PUB = {
@@ -67,7 +67,7 @@ function render(card, covers) {
             : '';
           return `<button type="button" class="cv-cover" data-i="${i}"${attrs}>
             <img src="assets/covers/${encodeURIComponent(c.img)}.jpg" alt="${esc(c.title)} by ${esc(c.author)}${p ? `, ${esc(pubText(c).toLowerCase())}` : ''}"
-                 width="77" height="118" loading="lazy" decoding="async">
+                 width="56" height="86" loading="lazy" decoding="async">
           </button>`;
         }).join('')}
       </div>

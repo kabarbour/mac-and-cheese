@@ -267,8 +267,9 @@ function drawTriangle(host, rows, tip) {
     const pts = free.map((w) => ({ w, p: pos(w), r: Math.max(4, r(w.total)) }))
       .sort((a, b) => b.r - a.r);
     const tipHtml = (w) => {
+      // A slot with 0 titles gets an empty track (no bar, no stub) so the numbers stay aligned
       const bars = w.s.map((v, i) => `
-        <li><span>Slot ${i + 1}</span><i style="width:${Math.round(w.shares[i] * 100)}%"></i><b>${v}</b></li>`).join('');
+        <li><span>Slot ${i + 1}</span><i${v ? ` style="width:${Math.round(w.shares[i] * 100)}%"` : ' class="zero"'}></i><b>${v}</b></li>`).join('');
       const each = w.twins.length > 1 ? ' each' : '';
       return `<strong style="--c:${w.g.key === 'Other' ? theme.inkMuted : w.g.color}">${esc(w.word)}</strong>
         <div class="count">${w.twins[0].total} titles${each} · ${esc(w.g.key === 'Other' ? w.themeKey.replace('Unthemed', 'untagged') : w.g.label)}</div>

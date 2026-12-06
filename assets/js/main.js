@@ -8,6 +8,7 @@ import { initSankeys } from './charts/sankey.js';
 import { initCovers } from './charts/covers.js';
 import { initGenerator } from './charts/generator.js';
 import { initSemantics } from './charts/semantics.js';
+import { addStamps } from './stamp.js';
 
 // ---------- Inline stats (e.g. "702 3-prong titles") ----------
 function fillStats(meta) {
@@ -87,6 +88,7 @@ loadBooks()
     fillCodeCounts(books);
     initBubble(books);
     initWaning(books);
+    addStamps(meta);   // after initBubble, which rebuilds its box from scratch
   })
   .catch((err) => {
     console.error(err);
