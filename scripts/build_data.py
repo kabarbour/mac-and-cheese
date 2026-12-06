@@ -104,6 +104,14 @@ def pub_fields(r) -> dict:
     }
 
 
+# Series the rule below leaves alone, because their books really were published different ways.
+SERIES_RULE_SKIP = {
+    # Main books started self-pub (Heartspell Media, the author's own imprint) and were later
+    # picked up by St. Martin's; the novellas stayed with Heartspell.
+    "Earthsinger Chronicles",
+}
+
+
 def fill_series_status(df: pd.DataFrame) -> pd.DataFrame:
     """Books in one series share a publisher route. Where a series has a confirmed status
     (and only one), its 'likely' and 'unknown' books take that status, marked 'likely'.
@@ -118,7 +126,7 @@ def fill_series_status(df: pd.DataFrame) -> pd.DataFrame:
     changed = 0
     for i, r in df[df["series"].notna()].iterrows():
         known = by_series.get(r["series"])
-        if known is None or len(known) != 1:
+        if known is None or len(known) != 1 or r["series"] in SERIES_RULE_SKIP:
             continue
         if str(conf.get(i, "")).lower() == "confirmed" or status[i] == known[0]:
             continue
