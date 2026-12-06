@@ -1117,3 +1117,63 @@ footer {
 
 /* The bookshelf has no card padding of its own: inset the stamp to line up with the strip */
 .cv-main > .data-stamp { margin: 0 1.5rem; padding-bottom: 0.65rem; }
+
+/* ========= MULTI-PAGE LINKS (story <-> methodology.html) ========= */
+/* Big sticker-style card at the end of the story that leads to the methodology page */
+.next-page {
+  position: relative;
+  display: block;
+  margin: 0.5rem 0 1.5rem;
+  padding: 1.25rem 3.75rem 1.25rem 1.4rem;
+  background: var(--surface);
+  border: var(--outline);
+  border-radius: 14px;
+  box-shadow: var(--shadow);
+  color: var(--ink);
+  text-decoration: none;
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+.next-page:hover,
+.next-page:focus-visible { transform: translate(-2px, -2px); box-shadow: var(--shadow-lg); }
+.next-page-kicker {
+  display: block;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+.next-page-title {
+  display: block;
+  font-family: var(--display);
+  font-weight: 800;
+  font-size: 1.5rem;
+  line-height: 1.2;
+  margin: 0.2rem 0 0.35rem;
+}
+.next-page-sub { display: block; font-size: 0.9375rem; line-height: 1.5; color: var(--ink-soft); }
+.next-page-arrow {
+  position: absolute;
+  right: 1.1rem;
+  top: 50%;
+  transform: translateY(-50%);
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 50%;
+  background: var(--sun);
+  border: var(--outline);
+  font-weight: 700;
+}
+
+/* Small "back to the story" link on methodology.html */
+.back-link {
+  display: inline-block;
+  margin: 0 0 1rem;
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--accent);
+  text-decoration: none;
+}
+.back-link:hover { text-decoration: underline; }

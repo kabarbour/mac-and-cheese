@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Methodology · A Spin of This and That: Romantasy Roulette</title>
+  <meta name="description" content="How the Romantasy Roulette dataset was built: where the books came from, how they were reviewed and labeled, and what the data can't tell you.">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,700;1,9..40,400;1,9..40,700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/style.css">
+
+  <script type="module" src="assets/js/methods.js"></script>
+</head>
+<body>
+
+<main>
+
+  <!-- ============ TITLE ============ -->
+  <header class="content">
+    <a class="back-link" href="./">&larr; Back to the story</a>
+    <h1>Data Collection &amp; Methodology</h1>
+    <p class="subtitle">How the data behind <a href="./">A Spin of This and That: Romantasy Roulette</a> was gathered, reviewed and labeled</p>
+    <p class="byline">Kaitlyn Barbour</p>
+  </header>
+
+  <hr>
+
+  <!-- Graphics: drop figures in as <figure class="content"> blocks between sections.
+       Planned spots are marked "FIGURE SLOT" below. -->
+
+  <section id="methods" class="content">
+        <p><strong>View the full dataset for analysis:</strong> [link coming once published]</p>
+    <p><strong>Did I miss a book?</strong> Think you've found a missing title? Submit it here to get it added: [link coming]</p>
+
+    <h3>Where it started</h3>
+    <p>This started as a hand-built list. I searched Goodreads myself and pulled together about 100 titles that fit the pattern, which was enough to prove the trend was real and nowhere near enough to measure it.</p>
+    <p>So I repurposed a Goodreads scraping script from my master's capstone. I gave myself a few ground rules: fiction first (not only fantasy, since the historical fiction was too interesting to toss), a manual review before anything joins the dataset, and no duplicate titles if I could help it.</p>
+    <p>V1 was three scripts and a spreadsheet. The first script searched Goodreads for about 32 title openers ("a court of," "a kingdom of," "a reign of") and read up to 10 pages of results for each. A regex sorted every title into one of 14 numbered patterns. The second pulled genre tags and sorted candidates into likely, consider, blank and unlikely piles. I typed KEEP next to the ones I wanted in Excel, and the third script scraped each keeper and appended it to a master workbook.</p>
+    <p>The charts lived in a Streamlit app on my laptop: a timeline, a top 10 table and a bubble chart. It worked, but only for me. Nobody could see it without me running it.</p>
+    <p>A few problems showed up once the list got big:</p>
+    <ul>
+      <li>Goodreads search ranks by popularity, so brand new books with only a handful of ratings sank to the bottom. I'm fairly sure that's why 2025 and 2026 looked thinner than they should.</li>
+      <li>About 90% of candidates were the two-part "[blank] of [blank]" pattern, which buried the three-part titles I actually cared about.</li>
+      <li>There was no publisher anywhere in the data, so I couldn't test the self-publishing idea at all. Kindle Edition in the format column was the closest hint, and it's a weak one.</li>
+      <li>Each run started from scratch, so I kept re-reviewing books I'd already turned down.</li>
+    </ul>
+
+    <!-- FIGURE SLOT: v1 vs. now (e.g. old spreadsheet flow) -->
+
+    <h3>How it works now</h3>
+    <p>The current version keeps the same rules and fixes most of those problems. The scraping still runs on my laptop, because Goodreads blocks cloud servers after a couple dozen requests. Everything else is new: a small app on my laptop where I review books, one ledger of every book I've ever looked at, and a one-click push to this site.</p>
+
+    <!-- FIGURE SLOT: pipeline diagram (find -> review -> add -> code -> publishing status) -->
+
+    <h4>Step 1: Finding candidates</h4>
+    <p>The finder now starts with Goodreads lists instead of search. It reads year lists ("2026 romantasy," "2025 fantasy romance") first, because that's where new releases actually show up. Then it reads six reader-made lists built around this exact pattern, including one literally called "A Bowl of Mac and Cheese." Title search comes last, and it stops a query once two pages in a row turn up nothing new.</p>
+    <p>It only keeps three-part titles now. While at some point I'd like to look at that data more, it became too much of my dataset while not being helpful for the story I was trying to tell.</p>
+    <p>Every book it finds goes into a single decision file with a status: pending, queued, added, rejected or later. The finder checks that file before it opens a single page, so a book I've already decided on isn't checked multiple times. That includes other editions of the same book, matched by cleaned-up title and author.</p>
+
+    <h4>Step 2: Reviewing</h4>
+    <p>This is still the manual step, and I think it has to be. Goodreads genre tags are inconsistent, and the same book often shows up as a paperback, an ebook, a box set and a free sampler. The review screen shows each candidate's cover, genres and rating, flags likely duplicates, and sorts anything that looks out of scope (nonfiction, poetry, picture books) to the bottom.</p>
+    <p>When I reject a book I pick a reason: children's book, nonfiction, fan fiction, box set, sampler, other edition, wrong genre or blank record. That keeps a record of why things got left out, which matters when someone asks "why isn't this book here?"</p>
+
+    <h4>Step 3: Adding to the dataset</h4>
+    <p>Approved books get scraped fresh: title, author, rating, total ratings and reviews, publication date, page count, format, series, the top 3 genre tags, a summary, and the cover. Duplicates get checked again by Goodreads ID and by title plus author, including "&amp;" versus "and," since I've found titles that differ only by that one character.</p>
+    <p>Genre works the same as before. A priority list assigns one main genre: Fantasy first, then Gothic, Paranormal, Mystery, Dark Romance and Romance. So a book tagged both Fantasy and Romance counts as Fantasy. If Goodreads returns no tags, it scans the summary for fantasy words, and the fallback is General Fiction.</p>
+
+    <h4>Step 4: Title pattern codes</h4>
+    <p>I renamed the pattern codes partway through. The old ones were numbers 1 to 14 in the order I happened to write them, so a 9 told you nothing. Now the number is the prong count and the letter is the variation: 3A is "a/the [blank] of [blank] and [blank]," 3B drops the "a/the," and 2A is "[blank] of [blank]." Any new 3-prong titles get a new letter and get added on after the existing ones.</p>
+    <p>3E ("[blank] and the [blank] of [blank]," like <em>The Serpent and the Wings of Night</em>) was added late. It's the same three-part idea in a different order, and leaving it out felt like a technicality.</p>
+
+    <div class="table-wrap" id="code-key">
+      <table class="data">
+        <thead><tr><th>Code</th><th>3-prong pattern</th><th>Example</th><th class="num">Titles</th></tr></thead>
+        <tbody>
+          <tr><td>3A</td><td>a/the [blank] of [blank] and [blank]</td><td><em>A Court of Thorns and Roses</em></td><td class="num" data-code-count="3A">–</td></tr>
+          <tr><td>3B</td><td>[blank] of [blank] and [blank]</td><td><em>House of Earth and Blood</em></td><td class="num" data-code-count="3B">–</td></tr>
+          <tr><td>3C</td><td>a [blank] so [blank] and [blank]</td><td><em>A Curse So Dark and Lonely</em></td><td class="num" data-code-count="3C">–</td></tr>
+          <tr><td>3D</td><td>a [blank] this [blank] and [blank]</td><td><em>A Court This Cruel &amp; Lovely</em></td><td class="num" data-code-count="3D">–</td></tr>
+          <tr><td>3E</td><td>[blank] and the [blank] of [blank]</td><td><em>The Serpent and the Wings of Night</em></td><td class="num" data-code-count="3E">–</td></tr>
+          <tr><td>3F</td><td>[blank] in [blank] and [blank]</td><td><em>The Secrets in Shadow and Blood</em></td><td class="num" data-code-count="3F">–</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h4>Step 5: Publishing status</h4>
+    <p>This was something I didn't originally include, but at a certain point I realized it was important for the argument I was trying to make about self-publishing in the genre. As a frequent visitor on BookTok, I've seen many independent authors marketing their self-published novels via social media, and found that their Goodreads listings have a certain look about them – but you can't make charts and arguments off of a 'vibe,' and I was unwilling to check <span data-copy="count-hundreds">800</span>+ titles myself to make a decision about their publishing status. Thus, I built a publishing status checker to hopefully get a base inference about how something was published.</p>
+    <p>The script looks up the publisher and ISBN on Open Library first, then the Goodreads page if Open Library comes up empty. Then it sorts:</p>
+    <ul>
+      <li>Big Five houses and their imprints, plus Amazon's own imprints like Montlake and 47North, count as traditional. An imprint counts as its owner, so Bramble is Macmillan.</li>
+      <li>Smaller presses that publish several authors, like Entangled, count as indie.</li>
+      <li>"Independently published," KDP, an ISBN bought by the author, or the author's own name as publisher count as self-published.</li>
+      <li>A publisher I've never seen with only one author in the data is probably self-published under a company name.</li>
+      <li>No publisher at all, with a Kindle-only listing and under 5,000 ratings, is probably self-published too.</li>
+    </ul>
+    <p>Every label is marked confirmed, likely or manual. I also manually researched a large number of smaller imprints to decide if they are indie or self-pub, though that distinction is sometimes pretty small.</p>
+
+    <!-- FIGURE SLOT: publishing status breakdown -->
+
+    <h3>What each source is good and bad at</h3>
+    <p>Goodreads is the backbone here, because it's where readers actually log what they read. That makes it great for spotting trends and shaky for anything an author or publisher controls.</p>
+    <div class="table-wrap">
+      <table class="data">
+        <thead><tr><th>Source</th><th>What I use it for</th><th>Good at</th><th>Not so good at</th></tr></thead>
+        <tbody>
+          <tr><td>Goodreads ratings and reviews</td><td>Popularity, bubble size, sorting</td><td>Huge reader base, counts go back years, free to read</td><td>Skews toward readers who track online (and BookTok). Ratings keep moving, and each book is a snapshot from the day I scraped it.</td></tr>
+          <tr><td>Goodreads genre tags</td><td>Main genre, review flags</td><td>Set by readers, so they reflect how books are actually read</td><td>No Romantasy tag in the top 3 for most books. It's Fantasy plus Romance, so romantasy hides inside "Fantasy" (<span data-copy="fantasy-pct">85%</span> of the data). Tags are inconsistent and sometimes just wrong.</td></tr>
+          <tr><td>Goodreads lists</td><td>Finding new candidates</td><td>Readers already collected these titles, and year lists catch new releases</td><td>Whoever made the list decides what's on it. Popular books get listed more.</td></tr>
+          <tr><td>Goodreads search</td><td>Filling gaps by title opener</td><td>Catches older books that aren't on any list</td><td>Ranked by popularity, so new and low-rated books get buried.</td></tr>
+          <tr><td>Goodreads publisher and format fields</td><td>Publishing status, Kindle share</td><td>The format field is almost always filled in</td><td>Publisher is often blank, especially for ebooks. The edition Goodreads shows first may not be the original.</td></tr>
+          <tr><td>Open Library</td><td>Publisher and ISBN lookups</td><td>Free, no account needed, good coverage of print books</td><td>Thin on Kindle-only books, which are exactly the ones I most need it for.</td></tr>
+          <tr><td>My own review and manual calls</td><td>What gets in, edge cases</td><td>Catches samplers, box sets, other editions and wrong genres</td><td>It's one person's judgment, and I can't promise I was perfectly consistent across <span data-copy="count">814</span> books.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>What this data can't tell you</h3>
+    <p>The dataset covers every book with this title shape that I could find on Goodreads and was willing to sign off on. That probably means it undercounts small self-published books that never got many ratings, fresh new-release titles, and older books that came out before Goodreads became super popular.</p>
+    <p>The self-publishing numbers are the part with more inferences. Some self-published labels come from a publisher field saying so outright. Others are educated guesses from missing ISBNs, Kindle-only listings and low rating counts. A small press with no web presence can look exactly like a self-published author, and a self-published author with a company name can look like a small press. I did a lot of manual checks, but in no way can I call it 100% correct.</p>
+    <p>The most recent year is always incomplete. Books keep getting added and rated after they come out, so 2026 will look smaller today than it will next summer.</p>
+    <p>Genre is one label per book. A book tagged Fantasy and Romance counts as Fantasy, so "Fantasy" on these charts really means fantasy and romantasy together. I don't think that changes the story, but it's why you won't see a separate romantasy line.</p>
+    <p>Things I'd still like to do: refresh ratings on a schedule so the numbers don't go stale, fill in the covers that are still missing, and keep adding books as they come out. If you spot one I missed, I'd love to hear about it.</p>
+  </section>
+
+  <hr>
+
+  <div class="content">
+    <a class="back-link" href="./">&larr; Back to the story</a>
+  </div>
+</main>
+
+<footer>© 2026 Kaitlyn Barbour</footer>
+
+</body>
+</html>
