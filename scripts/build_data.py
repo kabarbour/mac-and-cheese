@@ -43,10 +43,16 @@ PATTERN_OF = re.compile(r"^(.*?)\s+of\s+(.*?)\s+(?:and|&)\s+(.*?)$", re.IGNORECA
 PATTERN_SO = re.compile(r"^(?:A|The)?\s*(.*?)\s+(?:So|This)\s+(.*?)\s+(?:and|&)\s+(.*?)$", re.IGNORECASE)
 # Code 3E, the mirrored shape: "The Wolf and the Crown of Blood" -> wolf / crown / blood (reading order)
 PATTERN_AND_THE = re.compile(r"^(.*?)\s+(?:and|&)\s+the\s+(.*?)\s+of\s+(?:the\s+)?(.*?)$", re.IGNORECASE)
+# Any other 3-prong code (e.g. 3F "Dance in Shadow and Whisper"): "<word> <linking word>
+# <word> and <word>". Only used for codes without their own pattern above.
+PATTERN_ANY = re.compile(r"^(?:A|An|The)?\s*(.*?)\s+\w+\s+(.*?)\s+(?:and|&)\s+(.*?)$", re.IGNORECASE)
 
 # Title pattern codes (see pipeline/titles.py on the Mac). The first character is the group:
 # 3 = 3-prong, 4 = 4-prong (counted with 3-prong), 2 = 2-prong, 1 / X = other.
-THREE_PRONG_CODES = ["3A", "3B", "3C", "3D", "3E", "4A"]
+# Read from the first character rather than a fixed list, so a new code (3F, 3G...)
+# added in the hub shows up in every chart without touching this script.
+def is_three_prong(code) -> bool:
+    return isinstance(code, str) and code[:1] in ("3", "4")
 # Before 2026-12-05 the spreadsheet had numeric structure_code; read those too.
 OLD_TO_NEW = {1: "3A", 2: "3B", 3: "3C", 4: "3D", 5: "4A", 14: "3E",
               9: "2A", 8: "2B", 7: "2C", 6: "2D", 11: "1A", 12: "1B", 10: "1C", 13: "X"}
@@ -189,6 +195,8 @@ def split_slots(title, code, clean_word):
     t = title.split(":")[0].strip() if isinstance(title, str) else ""
     pattern = {"3A": PATTERN_OF, "3B": PATTERN_OF, "3C": PATTERN_SO, "3D": PATTERN_SO,
                "3E": PATTERN_AND_THE}.get(code)
+    if pattern is None and isinstance(code, str) and code.startswith("3"):
+        pattern = PATTERN_ANY                      # a newer 3-prong code
     m = pattern.match(t) if pattern else None     # 4A has four slots: left out of slot charts
     return tuple(clean_word(w) for w in m.groups()) if m else None
 
@@ -209,7 +217,7 @@ def build_words(df: pd.DataFrame):
         w = lemma.lemmatize(LEADING_ARTICLES.sub("", w.strip()).lower())
         return w if w and w not in stop else None
 
-    df = df[df["code"].isin(THREE_PRONG_CODES)].sort_values("total_ratings", ascending=False)
+    df = df[df["code"].map(is_three_prong)].sort_values("total_ratings", ascending=False)
 
     pos_all = [defaultdict(int) for _ in range(3)]     # top-words tables (all genres)
     pos_fan = [defaultdict(int) for _ in range(3)]     # slot machine + generator (fantasy)
@@ -293,7 +301,7 @@ def build_covers(df: pd.DataFrame, thumbs: Path | None):
     this_year = date.today().year
     skipped = {"placeholder": 0, "future": 0}
 
-    fan = df[(df["main_genre"] == "Fantasy") & df["code"].isin(THREE_PRONG_CODES)]
+    fan = df[(df["main_genre"] == "Fantasy") & df["code"].map(is_three_prong)]
     covers = []
     for r in fan.itertuples(index=False):
         stem = by_id.get(str(r.goodreads_ID))

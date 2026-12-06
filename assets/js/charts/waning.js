@@ -6,7 +6,7 @@ import { theme, fmt, esc, alpha, genreColors, genreFallback } from '../data.js';
 
 const EL = 'waning-chart';
 const YEAR_START = 2000;
-const YEAR_END = 2026;
+let YEAR_END = 2026;   // set from the data in init (year the data was published)
 const PARTIAL_FROM = 2025;   // scraped March 2026, so 2025-26 are probably undercounted
 
 // Context markers. x is fractional so KU (July 2014) sits between 2014 and 2015.
@@ -201,7 +201,8 @@ function renderTable(rows) {
 }
 
 // ---------- wiring ----------
-export function initWaning(books) {
+export function initWaning(books, endYear) {
+  if (endYear) YEAR_END = endYear;
   const el = document.getElementById(EL);
   if (!window.Plotly) {
     el.querySelector('.chart-status').textContent = "The chart library didn't load. Try refreshing.";

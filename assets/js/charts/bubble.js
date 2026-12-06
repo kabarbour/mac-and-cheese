@@ -15,7 +15,7 @@ import { theme, fmt, esc, alpha, popGenreColors, genreFallback } from '../data.j
 import { CARD, HIGHLIGHTS, YEAR_NOTES } from './bubble-notes.js';
 
 const YEAR_START = 2000;
-const YEAR_END = 2026;
+let YEAR_END = 2026;   // set from the data in init (year the data was published)
 const GAP = 4;
 const LINE_H = 17;
 
@@ -58,7 +58,18 @@ function bandBase(n) {
   return 390;
 }
 
-export function initBubble(allBooks) {
+// {start} / {end}: the chart's year range. {count} / {others}: titles in that note's
+// year (all of them / all but one). Lets the note copy keep up with new data.
+let countByYear = new Map();
+function fillTokens(text, year) {
+  const n = countByYear.get(year) || 0;
+  return text.replace(/\{(start|end|count|others)\}/g, (_, k) => (
+    { start: YEAR_START, end: YEAR_END, count: n, others: Math.max(0, n - 1) }[k]
+  ));
+}
+
+export function initBubble(allBooks, endYear) {
+  if (endYear) YEAR_END = endYear;
   const host = document.getElementById('bubble-chart');
   if (!window.d3) {
     host.querySelector('.chart-status').textContent = "The chart library didn't load. Try refreshing.";
@@ -67,6 +78,7 @@ export function initBubble(allBooks) {
 
   const books = allBooks.filter((b) => b.year != null && b.year >= YEAR_START && b.year <= YEAR_END);
   const maxRev = d3.max(books, (d) => d.reviews) || 1;
+  countByYear = d3.rollup(books, (v) => v.length, (d) => d.year);
 
   // Card shell is built here (not in index.html) so the chart owns its own markup.
   host.innerHTML = '';
@@ -234,7 +246,7 @@ export function initBubble(allBooks) {
     // are sparse and centered). Phone: no spare room there, so it joins the header.
     (L.compact ? head : plot).node().appendChild(sizeKey.node());
     drawSizeKey(sizeKey, rScale, maxRev, L);
-    foot.text(`${CARD.foot} ${L.compact ? 'Tap' : 'Hover'} any circle for details.`);
+    foot.text(`${fillTokens(CARD.foot)} ${L.compact ? 'Tap' : 'Hover'} any circle for details.`);
   }
 
   // ---------- resize ----------
@@ -333,8 +345,9 @@ function drawAnnotations(svg, allNodes, bandCY, W, L, BUBBLE_W) {
 
   // Year notes go opposite any book callout that year
   const bookSide = new Map(placements.map((p) => [p.n.year, p.side]));
-  for (const [yearStr, label] of Object.entries(YEAR_NOTES)) {
+  for (const [yearStr, note] of Object.entries(YEAR_NOTES)) {
     const year = +yearStr;
+    const label = fillTokens(note, year);
     const cy = bandCY[year];
     if (cy === undefined) continue;
     const yn = nodesByYear.get(year) || [];
