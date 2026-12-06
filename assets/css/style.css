@@ -1063,3 +1063,21 @@ footer {
   .chart { height: 360px; }
   .chart-card { padding: 1rem 0.75rem 0.5rem; }
 }
+
+/* ---------- H2 top words ("A few words do a lot of work") ---------- */
+.tw-grid { display: grid; grid-template-columns: 1fr 13rem; gap: 1.75rem; align-items: center; margin-top: 1rem; }
+.tw-bars { list-style: none; margin: 0; padding: 0; }
+.tw-bars li { display: grid; grid-template-columns: 5rem 1fr 2.25rem; align-items: center; gap: 0.5rem; margin: 0.2rem 0; font-size: 0.875rem; }
+.tw-word { text-align: right; font-weight: 500; }
+.tw-n { color: var(--ink-muted); font-variant-numeric: tabular-nums; }
+.tw-track { height: 1rem; }
+.tw-track i { display: block; height: 100%; background: var(--grid); border-radius: 0 4px 4px 0; }
+.tw-bars li.hi .tw-track i { background: var(--pop-2); outline: 1.5px solid var(--ink); }
+.tw-stat { border: var(--outline); box-shadow: var(--shadow); border-radius: 12px; padding: 1.1rem; background: var(--bg-alt); }
+.tw-stat p { margin: 0.5rem 0 0; font-size: 0.875rem; line-height: 1.5; }
+.tw-stat .tw-big { margin: 0; font: 800 3.25rem/1 var(--display); letter-spacing: -0.02em; color: var(--ink); }
+.tw-stat .tw-note { color: var(--ink-muted); }
+#tw-card .slot-tables { margin-top: 0.75rem; }
+@media (max-width: 640px) {
+  .tw-grid { grid-template-columns: 1fr; }
+}

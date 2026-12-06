@@ -158,7 +158,27 @@
 
     <p>Now that we have the books identified and categorized, let's look at the most popular words in these <span data-stat="count">700+</span> 3-prong titles. What are the most common words in each slot position? And how do they connect to each other?</p>
 
-    <div class="slot-tables" id="slot-tables"><p class="caption">Loading word counts...</p></div>
+    <figure class="chart-card" id="tw-card" style="text-align:left; margin:1.5rem 0;">
+      <div class="chart-head">
+        <div>
+          <p class="chart-title">A few words do a lot of work</p>
+          <p class="chart-sub">The 15 most used words across all 3 slots</p>
+        </div>
+      </div>
+      <div class="tw-grid">
+        <ol class="tw-bars" id="tw-bars" aria-label="The 15 most used title words and how many titles use each"><li class="chart-status">Loading chart...</li></ol>
+        <div class="tw-stat">
+          <p class="tw-big" data-tw="top10-pct">52%</p>
+          <p>of titles use at least one of the top 10 words.</p>
+          <p class="tw-note"><span data-tw="distinct">559</span> different words show up in all. <span data-tw="once-pct">58%</span> of them are used once.</p>
+        </div>
+      </div>
+      <p class="chart-foot">All <span data-tw="n">700+</span> 3-prong titles with three slot words. Top 10 highlighted.</p>
+      <details class="chart-table">
+        <summary>View the top words by slot</summary>
+        <div class="slot-tables" id="slot-tables"></div>
+      </details>
+    </figure>
 
     <p>Some words pop out immediately. Blood, Shadow, Ash are all very popular, and evoke a certain dark, destructive, and violent imagery. Crown, Court, Kingdom evoke power, royalty, and oppressive regimes.</p>
 

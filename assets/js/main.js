@@ -3,6 +3,7 @@ import { initWaning } from './charts/waning.js';
 import { initBubble } from './charts/bubble.js';
 import { initSlots } from './charts/slots.js';
 import { initWordTables } from './charts/wordtables.js';
+import { initTopWords } from './charts/topwords.js';
 import { initSankeys } from './charts/sankey.js';
 import { initCovers } from './charts/covers.js';
 import { initGenerator } from './charts/generator.js';
@@ -97,6 +98,7 @@ loadBooks()
 loadWords()
   .then((words) => {
     initSlots(words);
+    initTopWords(words);
     initWordTables(words);
     initSankeys(words);
     initGenerator(words);
