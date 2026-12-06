@@ -8,7 +8,8 @@ Run this whenever the master spreadsheet changes (e.g. after add_books.py):
     python scripts/build_data.py /path/to/MASTER_FILE.xlsx /path/to/covers_thumb
 
 Writes:
-    data/books.json   every 3-prong title (counts, bubble timeline, top-10 table)
+    data/books.json   every 3-prong title (counts, bubble timeline, top-10 table), plus
+                      meta.updated: when the data last changed (the charts' "Data last updated")
     data/words.json   slot words, Sankey links, title-generator lookup (needs nltk)
     data/covers.json  fantasy titles with a cover thumbnail, incl. summaries and
                       publishing status (pub / pub_conf / publisher, null if missing)
@@ -24,7 +25,7 @@ import re
 import shutil
 import sys
 from collections import defaultdict
-from datetime import date
+from datetime import date, datetime, timezone
 from pathlib import Path
 
 import pandas as pd
@@ -63,6 +64,41 @@ SLOT_TOP = 10         # rows in each "top words" table
 def clean(value):
     """NaN/NaT -> None so json.dumps writes null instead of NaN (invalid JSON)."""
     return None if pd.isna(value) else value
+
+
+def read_json(name):
+    """Existing data file, or None if it's missing or unreadable."""
+    try:
+        return json.loads((DATA_DIR / name).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+
+
+def without_stamps(books):
+    """books.json minus the fields that change on every run, for comparing content."""
+    if not isinstance(books, dict):
+        return books
+    meta = {k: v for k, v in books.get("meta", {}).items() if k not in ("built", "updated")}
+    return {**books, "meta": meta}
+
+
+def data_updated(books, words, covers):
+    """When the site data last changed, as an ISO 8601 UTC timestamp.
+
+    The charts show this as "Data last updated ...". It only moves when the content of
+    books/words/covers.json actually changes, so re-running Publish with nothing new
+    keeps the old time (and publish.py still sees "nothing to publish")."""
+    old_books = read_json("books.json")
+    previous = (old_books or {}).get("meta", {}).get("updated") if isinstance(old_books, dict) else None
+    unchanged = (
+        previous
+        and without_stamps(old_books) == without_stamps(books)
+        and (words is None or read_json("words.json") == words)
+        and read_json("covers.json") == covers
+    )
+    if unchanged:
+        return previous
+    return datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
 
 
 def write_json(name, payload):
@@ -297,19 +333,23 @@ def main():
     DATA_DIR.mkdir(parents=True, exist_ok=True)
     df = load(source)
 
+    # Build everything first, then stamp: the "last updated" time depends on whether
+    # any of the three files changed (see data_updated).
     books = build_books(df)
+    words = build_words(df)
+    covers = build_covers(df, thumbs)
+    books["meta"]["updated"] = data_updated(books, words, covers)
+
     kb = write_json("books.json", books)
-    print(f"books.json: {books['meta']['count']} books ({kb:.0f} KB)")
+    print(f"books.json: {books['meta']['count']} books ({kb:.0f} KB), data updated {books['meta']['updated']}")
     if books["meta"]["no_year"]:
         print(f"  note: {books['meta']['no_year']} rows have no parseable publication date (kept, year=null)")
 
-    words = build_words(df)
     if words:
         kb = write_json("words.json", words)
         print(f"words.json: {len(words['split'])} parsed titles ({len(words['titles'])} fantasy), "
               f"{len(words['sankey'][0])}+{len(words['sankey'][1])} Sankey links ({kb:.0f} KB)")
 
-    covers = build_covers(df, thumbs)
     kb = write_json("covers.json", covers)
     print(f"covers.json: {len(covers)} covers ({kb:.0f} KB)")
     tagged = sum(1 for c in covers if c["pub"])

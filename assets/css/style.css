@@ -300,6 +300,31 @@ table.data .muted { color: var(--ink-muted); }
   margin: 0.25rem 0 0.25rem;
 }
 
+/* "Data last updated ..." line at the bottom of every chart (assets/js/stamp.js).
+   One rule for all charts so the format and font always match. */
+.data-stamp {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin: 0.6rem 0 0.15rem;
+  padding-top: 0.55rem;
+  border-top: 1px dashed var(--rule);
+  font: 500 0.6875rem/1.3 var(--sans);
+  letter-spacing: 0.02em;
+  color: var(--ink-muted);
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+}
+.data-stamp time { font-weight: 700; color: var(--ink-soft); }
+.data-stamp-dot {
+  flex: 0 0 auto;
+  width: 0.55rem;
+  height: 0.55rem;
+  border: 1.5px solid var(--ink);
+  border-radius: 50%;
+  background: var(--sun);
+}
+
 /* Segmented toggle (filters sit in one row above the chart) */
 .segmented {
   display: inline-flex;
@@ -657,10 +682,15 @@ details.chart-table .table-wrap { max-height: 320px; overflow-y: auto; }
 .cv-year p { font-size: 0.75rem; color: var(--ink-muted); margin: 0 0 0.75rem; font-variant-numeric: tabular-nums; }
 .cv-year p b { color: var(--ink); }
 .cv-grid {
+  /* Cover size + covers per column. 7 small covers per column (was 5 at 77x118) so the
+     big years fit in fewer columns and the self-pub share is easier to take in at once. */
+  --cv-w: 56px;
+  --cv-h: 86px;
+  --cv-rows: 7;
   display: grid;
   grid-auto-flow: column;
-  grid-template-rows: repeat(5, 118px);
-  grid-auto-columns: 77px;
+  grid-template-rows: repeat(var(--cv-rows), var(--cv-h));
+  grid-auto-columns: var(--cv-w);
   gap: 8px;
 }
 .cv-cover {
@@ -673,7 +703,7 @@ details.chart-table .table-wrap { max-height: 320px; overflow-y: auto; }
   transition: transform 0.2s, box-shadow 0.2s;
   overflow: hidden;
 }
-.cv-cover img { display: block; width: 77px; height: 118px; object-fit: cover; }
+.cv-cover img { display: block; width: var(--cv-w); height: var(--cv-h); object-fit: cover; }
 /* Publishing ring: drawn OUTSIDE the cover, on the white strip, so the art stays clean.
    Solid = confirmed, dashed = likely. A hairline ink edge (stacked drop-shadows) keeps the
    yellow and teal readable on white. No data-pub (data not in yet) = plain cover, as before. */
@@ -682,7 +712,7 @@ details.chart-table .table-wrap { max-height: 320px; overflow-y: auto; }
 .cv-cover[data-pub]::after {
   content: '';
   position: absolute;
-  inset: -6px;
+  inset: -5px;
   border: 3px solid var(--pub);
   border-radius: 8px;
   pointer-events: none;
@@ -690,7 +720,7 @@ details.chart-table .table-wrap { max-height: 320px; overflow-y: auto; }
           drop-shadow(0 0.6px 0 var(--ink)) drop-shadow(0 -0.6px 0 var(--ink));
 }
 .cv-cover[data-conf="likely"]::after { border-style: dashed; }
-.cv-strip.has-pub .cv-grid { gap: 24px; }
+.cv-strip.has-pub .cv-grid { gap: 16px; }
 .cv-strip.has-pub { padding-top: 1.5rem; padding-left: 1.75rem; }
 .cv-cover { transition: transform 0.2s, box-shadow 0.2s, opacity 0.25s, filter 0.25s; }
 .cv-strip.is-filtered .cv-cover:not(.is-match) { opacity: 0.22; filter: grayscale(1); }
@@ -703,7 +733,7 @@ details.chart-table .table-wrap { max-height: 320px; overflow-y: auto; }
 }
 .cv-cover.active { box-shadow: 0 0 0 3px var(--accent), 4px 4px 0 3px var(--ink); }
 .cv-cover[data-pub].active { box-shadow: 4px 4px 0 var(--ink); }
-.cv-cover[data-pub].active::after { inset: -9px; border-width: 5px; }
+.cv-cover[data-pub].active::after { inset: -7px; border-width: 4px; }
 .cv-hint {
   position: absolute;
   right: 1rem;
@@ -761,7 +791,7 @@ details.chart-table .table-wrap { max-height: 320px; overflow-y: auto; }
   .cv-intro { border-right: 0; border-bottom: var(--outline); padding: 1rem 1.25rem; }
   .cv-intro h3 { margin-bottom: 0.5rem; }
   .cv-intro p { margin-bottom: 0.25rem; }
-  .cv-grid { grid-template-rows: repeat(3, 118px); }
+  .cv-grid { --cv-rows: 4; }   /* same strip height as before (3 rows of the old size) */
   .cv-key-list { flex-direction: row; flex-wrap: wrap; }
   .cv-key-list li { flex: 0 0 auto; }
   .cv-chip { width: auto; }
@@ -930,6 +960,7 @@ details.chart-table .table-wrap { max-height: 320px; overflow-y: auto; }
 .sem-bars li { display: grid; grid-template-columns: 3.2rem 1fr 1.8rem; align-items: center; gap: 0.4rem; }
 .sem-bars i { display: block; height: 8px; min-width: 2px; border-radius: 0 4px 4px 0; background: var(--ink-soft); }
 .sem-bars b { text-align: right; }
+.sem-bars i.zero { visibility: hidden; }   /* 0 titles: no bar at all */
 
 /* Word triangle */
 .sem-tri { position: relative; }
@@ -1083,3 +1114,6 @@ footer {
 @media (max-width: 640px) {
   .tw-grid { grid-template-columns: 1fr; }
 }
+
+/* The bookshelf has no card padding of its own: inset the stamp to line up with the strip */
+.cv-main > .data-stamp { margin: 0 1.5rem; padding-bottom: 0.65rem; }
