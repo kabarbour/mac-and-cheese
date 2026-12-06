@@ -84,7 +84,7 @@
       <img src="assets/images/mac-book.jpg" alt="A mock book cover titled A Bowl of Mac and Cheese" loading="lazy">
     </figure>
 
-    <p>The undisputed champion of this title format is Sarah J. Maas, best known for her "A Court of Thorns and Roses" series, the first book published in 2015. Topping Goodreads charts and bestseller lists, books from this series make up some of the most rated books with this pattern. Out of the over 700 books in my dataset matching this pattern specifically, 7 of the 10 books with the most ratings on Goodreads (as of scraping now) were written by Sarah J Maas: the ACOTAR series obviously takes the top spots, but Maas's other series The Crescent City (<em>House of</em>...) also takes spots 6, 7, and 9.</p>
+    <p>The undisputed champion of this title format is Sarah J. Maas, best known for her "A Court of Thorns and Roses" series, the first book published in 2015. Topping Goodreads charts and bestseller lists, books from this series make up some of the most rated books with this pattern. Out of the over <span data-copy="count-hundreds">800</span> books in my dataset matching this pattern specifically, <span data-copy="maas-top10">7</span> of the 10 books with the most ratings on Goodreads (as of scraping now) were written by Sarah J Maas: the ACOTAR series obviously takes the top spots, but Maas's other series The Crescent City (<em>House of</em>...) also takes spots <span data-copy="maas-house-spots">6, 7, and 10</span>.</p>
 
     <div class="table-wrap" id="top10">
       <p class="caption">Loading top 10...</p>
@@ -118,7 +118,7 @@
 
     <p>To explore this, I scraped Goodreads using a set of common opening phrases and classified titles into one of 14 structural patterns (grouped into 3-prong, 2-prong and other), matching commonly used phrases that I found in the wild. For more on my data collection and methodology, see Data &amp; Methodology at the bottom.</p>
 
-    <p>The final dataset includes <strong data-stat="count">700+</strong> 3-prong titles.</p>
+    <p>The final dataset includes <strong data-stat="count">800+</strong> 3-prong titles.</p>
   </section>
 
   <hr>
@@ -156,7 +156,7 @@
   <section id="h2" class="content">
     <h2>H2: Structure - With a Meaning</h2>
 
-    <p>Now that we have the books identified and categorized, let's look at the most popular words across <span data-stat="count">700+</span> 3-prong titles. What are the most common words in each slot position? And how do they connect to each other?</p>
+    <p>Now that we have the books identified and categorized, let's look at the most popular words across <span data-stat="count">800+</span> 3-prong titles. What are the most common words in each slot position? And how do they connect to each other?</p>
 
     <figure class="chart-card" id="tw-card" data-stamp style="text-align:left; margin:1.5rem 0;">
       <div class="chart-head">
@@ -173,7 +173,7 @@
           <p class="tw-note"><span data-tw="distinct">559</span> different words show up in all. <span data-tw="once-pct">58%</span> of them are used once.</p>
         </div>
       </div>
-      <p class="chart-foot">All <span data-tw="n">700+</span> 3-prong titles with three slot words. Top 10 highlighted.</p>
+      <p class="chart-foot">All <span data-tw="n">800+</span> 3-prong titles with three slot words. Top 10 highlighted.</p>
       <details class="chart-table">
         <summary>See the data</summary>
         <div class="slot-tables" id="slot-tables"></div>
@@ -184,7 +184,7 @@
 
     <p>If everyone's pulling from the same list of words, you'd expect the same combinations to keep showing up too. I did, anyway.</p>
 
-    <p>They mostly don't. Across all <span data-stat="count">700+</span> 3-prong titles, the most common slot 1 &amp; 2 pairing shows up <span data-wc="top-1">9</span> times. That's about <span data-wc="top-pct-1">1.1%</span> of titles.</p>
+    <p>They mostly don't. Across all <span data-stat="count">800+</span> 3-prong titles, the most common slot 1 &amp; 2 pairing shows up <span data-wc="top-1">9</span> times. That's about <span data-wc="top-pct-1">1.1%</span> of titles.</p>
 
   </section>
   <div class="wide">
@@ -235,11 +235,11 @@
   </div>
 
   <section class="content">
-    <p>Power/royalty words fill 32% of slot 1, and 95% of every power word lands there. Slots 2 and 3 flip it: nature, war and darkness words make up about half of each (52% and 51%), but only 11% of slot 1. So slot 1 names <strong>who holds power</strong>, and slots 2 and 3 are almost entirely about <strong>force</strong>.</p>
+    <p>Power/royalty words fill <span data-copy="power-slot1">32%</span> of slot 1, and <span data-copy="power-in-slot1">95%</span> of every power word lands there. Slots 2 and 3 flip it: nature, war and darkness words make up about half of each (<span data-copy="force-slot2">52%</span> and <span data-copy="force-slot3">51%</span>), but only <span data-copy="force-slot1">11%</span> of slot 1. So slot 1 names <strong>who holds power</strong>, and slots 2 and 3 are almost entirely about <strong>force</strong>.</p>
 
     <p>What surprised me most is how much slots 2 and 3 look like each other. Nature/Elements, War/Conflict and Abstract/Emotion words show up at almost the same rate in both.</p>
 
-    <p>Slot 1 doesn't follow that pattern at all. Power/Royalty words take up 32% of it, and they barely appear anywhere else.</p>
+    <p>Slot 1 doesn't follow that pattern at all. Power/Royalty words take up <span data-copy="power-slot1">32%</span> of it, and they barely appear anywhere else.</p>
 
     <p>So thematically, slots 2 and 3 are pulling from the same pool. That raises the next question: which individual words actually cross between all three slots?</p>
   </section>
@@ -262,9 +262,9 @@
   </div>
 
   <section class="content">
-    <p>Slot 1 is pretty locked down. Court, Kingdom, Realm, City, House and Queen have never shown up anywhere else, and Crown has only slipped out of slot 1 twice in 51 titles.</p>
+    <p>Slot 1 is pretty locked down. <span data-copy="slot1-only">Court, Kingdom, Realm, City and House</span> have never shown up anywhere else, and Crown has only slipped out of slot 1 <span data-copy="crown-out">twice</span> in <span data-copy="crown-total">54</span> titles.</p>
 
-    <p>Slots 2 and 3 are the opposite. 14 of the 40 words sit right on the bottom edge, which means they've never been used in slot 1 at all. Blood, Shadow, Ash and Fire all live there and move freely between the last two slots. Shadow, for example, shows up 34 times in slot 2 and 61 times in slot 3.</p>
+    <p>Slots 2 and 3 are the opposite. <span data-copy="never-slot1">15</span> of the <span data-copy="top-n">40</span> words sit right on the bottom edge, which means they've never been used in slot 1 at all. Blood, Shadow, Ash and Fire all live there and move freely between the last two slots. Shadow, for example, shows up <span data-copy="shadow-slot2">34</span> times in slot 2 and <span data-copy="shadow-slot3">63</span> times in slot 3.</p>
 
     <p>Only a handful of words land near the middle. Storm, Dream and Secret are the closest to an even split across all three.</p>
 
@@ -292,7 +292,7 @@
 
     <p>Add BookTok, which lets authors market straight to readers, and search results that reward titles sounding like books people already love, and the incentives practically wrote the formula for self-published authors.</p>
 
-    <p>You can see it in the data: Before 2014, about a fifth of the 3-prong fantasy titles here were self-published. From 2014 to 2019 it was about half. Since 2020 it's 79%, and in 2023, the peak year, it hit 86%. Count the small indie presses too and it's 82% since 2020, which leaves traditional publishers with about one title in seven.</p>
+    <p>You can see it in the data: Before 2014, about <span data-copy="self-early">a fifth</span> of the 3-prong fantasy titles here were self-published. From 2014 to 2019 it was about <span data-copy="self-mid">half</span>. Since 2020 it's <span data-copy="self-recent">79%</span>, and in <span data-copy="peak-year">2023</span>, the peak year, it hit <span data-copy="self-peak">86%</span>. Count the small indie presses too and it's <span data-copy="self-indie-recent">83%</span> since 2020, which leaves traditional publishers with about <span data-copy="trad-one-in">one title in seven</span>.</p>
   </section>
 
   <div class="wide wide-xl">
@@ -334,7 +334,7 @@
       <div class="chart-head">
         <div>
           <p class="chart-title">3-prong titles published each year</p>
-          <p class="chart-sub" id="waning-sub">Fantasy vs. every other genre, 2000 to 2026</p>
+          <p class="chart-sub" id="waning-sub">Fantasy vs. every other genre, 2000 to <span data-copy="year-end">2026</span></p>
         </div>
         <ul class="sem-legend" id="waning-legend" aria-label="Legend">
           <li style="--c: var(--fantasy)">Fantasy</li>
@@ -356,7 +356,7 @@
   <section class="content">
     <p>Okay so if we look at the times of the titles, we see that it really began to pop off first in 2015, but really insanely after 2020.</p>
 
-    <p>ACOTAR came out in 2015 (the most popular one that year), but notably there were 13 other books that year that fit the pattern.</p>
+    <p>ACOTAR came out in 2015 (the most popular one that year), but notably there were <span data-copy="acotar-year-others">26</span> other books that year that fit the pattern.</p>
 
     <ul>
       <li>Children of Blood and Bone 2018</li>
@@ -494,12 +494,13 @@
           <tr><td>3C</td><td>a [blank] so [blank] and [blank]</td><td><em>A Curse So Dark and Lonely</em></td><td class="num" data-code-count="3C">–</td></tr>
           <tr><td>3D</td><td>a [blank] this [blank] and [blank]</td><td><em>A Court This Cruel &amp; Lovely</em></td><td class="num" data-code-count="3D">–</td></tr>
           <tr><td>3E</td><td>[blank] and the [blank] of [blank]</td><td><em>The Serpent and the Wings of Night</em></td><td class="num" data-code-count="3E">–</td></tr>
+          <tr><td>3F</td><td>[blank] in [blank] and [blank]</td><td><em>The Secrets in Shadow and Blood</em></td><td class="num" data-code-count="3F">–</td></tr>
         </tbody>
       </table>
     </div>
 
     <h4>Step 5: Publishing status</h4>
-    <p>This was something I didn't originally include, but at a certain point I realized it was important for the argument I was trying to make about self-publishing in the genre. As a frequent visitor on BookTok, I've seen many independent authors marketing their self-published novels via social media, and found that their Goodreads listings have a certain look about them – but you can't make charts and arguments off of a 'vibe,' and I was unwilling to check 700+ titles myself to make a decision about their publishing status. Thus, I built a publishing status checker to hopefully get a base inference about how something was published.</p>
+    <p>This was something I didn't originally include, but at a certain point I realized it was important for the argument I was trying to make about self-publishing in the genre. As a frequent visitor on BookTok, I've seen many independent authors marketing their self-published novels via social media, and found that their Goodreads listings have a certain look about them – but you can't make charts and arguments off of a 'vibe,' and I was unwilling to check <span data-copy="count-hundreds">800</span>+ titles myself to make a decision about their publishing status. Thus, I built a publishing status checker to hopefully get a base inference about how something was published.</p>
     <p>The script looks up the publisher and ISBN on Open Library first, then the Goodreads page if Open Library comes up empty. Then it sorts:</p>
     <ul>
       <li>Big Five houses and their imprints, plus Amazon's own imprints like Montlake and 47North, count as traditional. An imprint counts as its owner, so Bramble is Macmillan.</li>
@@ -517,12 +518,12 @@
         <thead><tr><th>Source</th><th>What I use it for</th><th>Good at</th><th>Not so good at</th></tr></thead>
         <tbody>
           <tr><td>Goodreads ratings and reviews</td><td>Popularity, bubble size, sorting</td><td>Huge reader base, counts go back years, free to read</td><td>Skews toward readers who track online (and BookTok). Ratings keep moving, and each book is a snapshot from the day I scraped it.</td></tr>
-          <tr><td>Goodreads genre tags</td><td>Main genre, review flags</td><td>Set by readers, so they reflect how books are actually read</td><td>No Romantasy tag in the top 3 for most books. It's Fantasy plus Romance, so romantasy hides inside "Fantasy" (84% of the data). Tags are inconsistent and sometimes just wrong.</td></tr>
+          <tr><td>Goodreads genre tags</td><td>Main genre, review flags</td><td>Set by readers, so they reflect how books are actually read</td><td>No Romantasy tag in the top 3 for most books. It's Fantasy plus Romance, so romantasy hides inside "Fantasy" (<span data-copy="fantasy-pct">85%</span> of the data). Tags are inconsistent and sometimes just wrong.</td></tr>
           <tr><td>Goodreads lists</td><td>Finding new candidates</td><td>Readers already collected these titles, and year lists catch new releases</td><td>Whoever made the list decides what's on it. Popular books get listed more.</td></tr>
           <tr><td>Goodreads search</td><td>Filling gaps by title opener</td><td>Catches older books that aren't on any list</td><td>Ranked by popularity, so new and low-rated books get buried.</td></tr>
           <tr><td>Goodreads publisher and format fields</td><td>Publishing status, Kindle share</td><td>The format field is almost always filled in</td><td>Publisher is often blank, especially for ebooks. The edition Goodreads shows first may not be the original.</td></tr>
           <tr><td>Open Library</td><td>Publisher and ISBN lookups</td><td>Free, no account needed, good coverage of print books</td><td>Thin on Kindle-only books, which are exactly the ones I most need it for.</td></tr>
-          <tr><td>My own review and manual calls</td><td>What gets in, edge cases</td><td>Catches samplers, box sets, other editions and wrong genres</td><td>It's one person's judgment, and I can't promise I was perfectly consistent across 795 books.</td></tr>
+          <tr><td>My own review and manual calls</td><td>What gets in, edge cases</td><td>Catches samplers, box sets, other editions and wrong genres</td><td>It's one person's judgment, and I can't promise I was perfectly consistent across <span data-copy="count">814</span> books.</td></tr>
         </tbody>
       </table>
     </div>

@@ -1,12 +1,14 @@
 // Editable annotation copy for the bubble timeline.
 // Moved out of website.py (BUBBLE_HIGHLIGHTS / YEAR_ANNOTATIONS) so wording
 // changes never touch chart code. Use \n for line breaks: SVG text doesn't wrap.
+// Tokens filled from the data: {start} {end} (year range), {count} {others} (titles
+// in a note's year, all / all but one).
 
 // Card header and footer. Draft wording: edit freely.
 export const CARD = {
   title: 'Every 3-prong title, by year',
   sub: 'One circle per book, sized by Goodreads reviews and colored by genre.',
-  foot: '3-prong titles in the dataset, 2000–2026.',
+  foot: '3-prong titles in the dataset, {start}–{end}.',
 };
 
 // Book callouts. Keys must match the dataset title exactly.
@@ -28,7 +30,7 @@ export const HIGHLIGHTS = {
 
 // Year-level notes, drawn on the opposite side from any book callout that year.
 export const YEAR_NOTES = {
-  2015: 'ACOTAR published.\n\n13 other titles follow the\npattern, but ACOTAR\ndominates ratings entirely.',
+  2015: 'ACOTAR published.\n\n{others} other titles follow the\npattern, but ACOTAR\ndominates ratings entirely.',
   2018: "Era of 'successful\ncopycats' begins.\n\nAuthors besides SJM\nstart breaking through.",
   2020: 'COVID-19 lockdown\nreading boom.\n\nKU reports its\nbest month ever.',
   2021: 'A Court of Silver Flames\n(ACOTAR #5) is published,\nand this title breaks the pattern.\n\nMore titles, only a select\nfew gain real traction.',
