@@ -3,9 +3,12 @@
 
 const cache = new Map();
 
+// cache: 'no-cache' makes the browser check with GitHub Pages each visit (a quick
+// "not modified" when nothing changed), so a fresh Publish shows up on the next
+// reload instead of after Pages' 10-minute cache runs out.
 function load(name) {
   if (!cache.has(name)) {
-    cache.set(name, fetch(`data/${name}`).then((res) => {
+    cache.set(name, fetch(`data/${name}`, { cache: 'no-cache' }).then((res) => {
       if (!res.ok) throw new Error(`${name}: HTTP ${res.status}`);
       return res.json();
     }));
