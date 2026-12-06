@@ -54,6 +54,7 @@ OLD_TO_NEW = {1: "3A", 2: "3B", 3: "3C", 4: "3D", 5: "4A", 14: "3E",
 # are left off the bookshelf, because they say nothing about the book's look.
 PLACEHOLDER_MD5 = {"6e887d9ca608aef990720cd2d3543d36"}
 PLACEHOLDER_SHARED = 4
+COVERS_FROM = 1977    # the bookshelf starts here; the lone 1964 cover sat far from the rest
 SANKEY_MIN = 3        # pairs need at least this many titles to show in a Sankey
 SANKEY_BOOKS = 15     # tooltip shows up to this many titles per link
 SLOT_TOP = 10         # rows in each "top words" table
@@ -79,7 +80,7 @@ def load(source: Path) -> pd.DataFrame:
     df["year"] = pd.to_datetime(df["Publication Date"], errors="coerce").dt.year
     df["code"] = df["pattern_code"] if "pattern_code" in df.columns else df["structure_code"]
     df["code"] = df["code"].map(to_code)
-    return df
+    return fill_series_status(df)
 
 
 # Publisher fields from the backfill (publisher.py / add_books.py). Older spreadsheets
@@ -101,6 +102,33 @@ def pub_fields(r) -> dict:
         "pub_conf": conf if conf in PUB_CONFIDENCE else None,
         "publisher": text("publisher"),
     }
+
+
+def fill_series_status(df: pd.DataFrame) -> pd.DataFrame:
+    """Books in one series share a publisher route. Where a series has a confirmed status
+    (and only one), its 'likely' and 'unknown' books take that status, marked 'likely'.
+    e.g. Wraeththu #3 is an Immanion Press reissue, but #1 and #2 are confirmed Tor -> trad."""
+    if "pub_status" not in df.columns or "series" not in df.columns:
+        return df
+    df = df.copy()
+    conf = df["pub_confidence"] if "pub_confidence" in df.columns else pd.Series(None, index=df.index)
+    status = df["pub_status"].astype("string").str.strip().str.lower()
+    confirmed = df[conf.astype("string").str.lower().eq("confirmed") & df["series"].notna()]
+    by_series = confirmed.assign(s=status).groupby("series")["s"].unique()
+    changed = 0
+    for i, r in df[df["series"].notna()].iterrows():
+        known = by_series.get(r["series"])
+        if known is None or len(known) != 1:
+            continue
+        if str(conf.get(i, "")).lower() == "confirmed" or status[i] == known[0]:
+            continue
+        df.at[i, "pub_status"] = known[0]
+        df.at[i, "pub_confidence"] = "likely"
+        df.at[i, "pub_basis"] = f"series: other books in {r['series']} are confirmed {known[0]}"
+        changed += 1
+    if changed:
+        print(f"Publishing status: {changed} book(s) took their series' confirmed status")
+    return df
 
 
 def to_code(value):
@@ -260,6 +288,8 @@ def build_covers(df: pd.DataFrame, thumbs: Path | None):
             continue
         if md5_of[stem] in placeholders:   # Goodreads "no cover" image
             skipped["placeholder"] += 1
+            continue
+        if int(r.year) < COVERS_FROM:
             continue
         if int(r.year) > this_year:        # not out yet
             skipped["future"] += 1
