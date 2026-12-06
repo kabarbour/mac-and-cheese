@@ -80,7 +80,7 @@ def load(source: Path) -> pd.DataFrame:
     df["year"] = pd.to_datetime(df["Publication Date"], errors="coerce").dt.year
     df["code"] = df["pattern_code"] if "pattern_code" in df.columns else df["structure_code"]
     df["code"] = df["code"].map(to_code)
-    return fill_series_status(df)
+    return df
 
 
 # Publisher fields from the backfill (publisher.py / add_books.py). Older spreadsheets
@@ -106,44 +106,6 @@ def pub_fields(r) -> dict:
         "pub_conf": conf if conf in PUB_CONFIDENCE else None,
         "publisher": text("publisher"),
     }
-
-
-# Series the rule below leaves alone, because their books really were published different ways.
-SERIES_RULE_SKIP = {
-    # Main books started self-pub (Heartspell Media, the author's own imprint) and were later
-    # picked up by St. Martin's; the novellas stayed with Heartspell.
-    "Earthsinger Chronicles",
-}
-
-
-def fill_series_status(df: pd.DataFrame) -> pd.DataFrame:
-    """Books in one series share a publisher route. Where a series has a confirmed status
-    (and only one), its 'likely' and 'unknown' books take that status, marked 'likely'.
-    e.g. Wraeththu #3 is an Immanion Press reissue, but #1 and #2 are confirmed Tor -> trad."""
-    if "pub_status" not in df.columns or "series" not in df.columns:
-        return df
-    df = df.copy()
-    conf = df["pub_confidence"] if "pub_confidence" in df.columns else pd.Series(None, index=df.index)
-    status = df["pub_status"].astype("string").str.strip().str.lower()
-    conf_l = conf.astype("string").str.strip().str.lower().fillna("")
-    # Only guesses ('likely' or blank) can be filled in. Confirmed, manual or any other value wins.
-    guess = conf_l.isin(["", "likely"])
-    confirmed = df[conf_l.isin({"confirmed"} | MANUAL_CONFIDENCE) & df["series"].notna()]
-    by_series = confirmed.assign(s=status).groupby("series")["s"].unique()
-    changed = 0
-    for i, r in df[df["series"].notna()].iterrows():
-        known = by_series.get(r["series"])
-        if known is None or len(known) != 1 or r["series"] in SERIES_RULE_SKIP:
-            continue
-        if not guess[i] or status[i] == known[0]:
-            continue
-        df.at[i, "pub_status"] = known[0]
-        df.at[i, "pub_confidence"] = "likely"
-        df.at[i, "pub_basis"] = f"series: other books in {r['series']} are confirmed {known[0]}"
-        changed += 1
-    if changed:
-        print(f"Publishing status: {changed} book(s) took their series' confirmed status")
-    return df
 
 
 def to_code(value):
