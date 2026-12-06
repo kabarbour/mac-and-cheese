@@ -5,9 +5,11 @@ Static rebuild of the Streamlit mac-and-cheese app. Plain HTML/CSS/JS + Plotly.j
 ## Layout
 
 ```
-index.html                 the whole story, one page
+index.html                 the whole story
+methodology.html           data collection & methodology (linked after the conclusion)
 assets/css/style.css       theme (ported from static/romantasy.css)
 assets/js/main.js          boot: loads data, fills stats + top-10 table, starts charts
+assets/js/methods.js       boot for methodology.html: fills data-copy numbers + code key (code-key.js)
 assets/js/data.js          shared fetch of books.json, palette, helpers
 assets/js/charts/*.js      one file per chart
 assets/images/             images used in the narrative
