@@ -54,6 +54,7 @@ OLD_TO_NEW = {1: "3A", 2: "3B", 3: "3C", 4: "3D", 5: "4A", 14: "3E",
 # are left off the bookshelf, because they say nothing about the book's look.
 PLACEHOLDER_MD5 = {"6e887d9ca608aef990720cd2d3543d36"}
 PLACEHOLDER_SHARED = 4
+COVERS_FROM = 1977    # the bookshelf starts here; the lone 1964 cover sat far from the rest
 SANKEY_MIN = 3        # pairs need at least this many titles to show in a Sankey
 SANKEY_BOOKS = 15     # tooltip shows up to this many titles per link
 SLOT_TOP = 10         # rows in each "top words" table
@@ -87,6 +88,8 @@ def load(source: Path) -> pd.DataFrame:
 # returns nulls instead of failing.
 PUB_STATUS = {"self", "trad", "unknown"}
 PUB_CONFIDENCE = {"confirmed", "likely"}
+# Her own calls from the hub. They count as confirmed (solid outline) and nothing overrides them.
+MANUAL_CONFIDENCE = {"manual", "set by hand", "hand"}
 
 
 def pub_fields(r) -> dict:
@@ -96,6 +99,8 @@ def pub_fields(r) -> dict:
         return str(v).strip() if v is not None and not pd.isna(v) and str(v).strip() else None
     status = (text("pub_status") or "").lower()
     conf = (text("pub_confidence") or "").lower()
+    if conf in MANUAL_CONFIDENCE:
+        conf = "confirmed"
     return {
         "pub": status if status in PUB_STATUS else None,
         "pub_conf": conf if conf in PUB_CONFIDENCE else None,
@@ -260,6 +265,8 @@ def build_covers(df: pd.DataFrame, thumbs: Path | None):
             continue
         if md5_of[stem] in placeholders:   # Goodreads "no cover" image
             skipped["placeholder"] += 1
+            continue
+        if int(r.year) < COVERS_FROM:
             continue
         if int(r.year) > this_year:        # not out yet
             skipped["future"] += 1
