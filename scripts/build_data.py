@@ -86,14 +86,14 @@ def load(source: Path) -> pd.DataFrame:
 # Publisher fields from the backfill (publisher.py / add_books.py). Older spreadsheets
 # don't have these columns yet, so every reader goes through pub_fields(), which
 # returns nulls instead of failing.
-PUB_STATUS = {"self", "trad", "unknown"}
+PUB_STATUS = {"self", "trad", "indie", "unknown"}   # four groups (her call 2026-12-06)
 PUB_CONFIDENCE = {"confirmed", "likely"}
 # Her own calls from the hub. They count as confirmed (solid outline) and nothing overrides them.
 MANUAL_CONFIDENCE = {"manual", "set by hand", "hand"}
 
 
 def pub_fields(r) -> dict:
-    """Row -> {'pub': 'self'|'trad'|'unknown'|None, 'pub_conf': ..., 'publisher': ...}."""
+    """Row -> {'pub': 'self'|'trad'|'indie'|'unknown'|None, 'pub_conf': ..., 'publisher': ...}."""
     def text(name):
         v = getattr(r, name, None)
         return str(v).strip() if v is not None and not pd.isna(v) and str(v).strip() else None
