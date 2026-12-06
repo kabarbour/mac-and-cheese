@@ -2,7 +2,7 @@
 // horizontal strip. Click a cover for details. Ported from site/timeline_embed.html.
 // covers.json (~700 KB with summaries) only loads when the section gets close.
 //
-// Each cover gets an outline for how it was published (self / trad / other), from the
+// Each cover gets an outline for how it was published (self / trad / indie / other), from the
 // pub / pub_conf fields build_data.py passes through. Solid = confirmed, dashed = likely.
 // Before those fields exist the covers render plain and the key is left out.
 
@@ -14,6 +14,7 @@ const ROWS = 5;   // covers per column, same as the original
 const PUB = {
   self: { label: 'Self-published', color: 'var(--pub-self)' },
   trad: { label: 'Traditional', color: 'var(--pub-trad)' },
+  indie: { label: 'Indie press', color: 'var(--pub-indie)' },
   unknown: { label: 'Other / unknown', color: 'var(--pub-other)' },
 };
 const pubOf = (c) => (c.pub in PUB ? c.pub : null);
@@ -89,7 +90,7 @@ function render(card, covers) {
   // ----- publishing key + spotlight filter -----
   strip.classList.toggle('has-pub', hasPub);   // wider gaps so the outside rings fit
   if (hasPub && intro) {
-    const counts = { self: 0, trad: 0, unknown: 0, none: 0 };
+    const counts = { self: 0, trad: 0, indie: 0, unknown: 0, none: 0 };
     covers.forEach((c) => { counts[pubOf(c) ?? 'none'] += 1; });
     const chips = Object.entries(PUB).map(([k, d]) => `
       <li><button type="button" class="cv-chip" data-pub="${k}" aria-pressed="false" style="--c:${d.color}">

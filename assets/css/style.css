@@ -54,10 +54,12 @@
   --pop-7: #ff8a3d;   /* tangerine */
 
   /* Bookshelf outlines by publishing route (pop palette, so they match the bubble chart).
-     All pairs dE >= 18 under protan/deutan/tritan; self vs other is the closest (deutan 18).
-     Yellow and teal are under 3:1 on white, so every ring sits inside an ink frame. */
+     Four routes; all pairs dE >= 18 under normal/protan/deutan/tritan vision, self vs other
+     is the closest (deutan 18.3). Yellow and teal are under 3:1 on white, so every ring sits
+     inside an ink frame. */
   --pub-self: var(--pop-1);    /* hot pink */
   --pub-trad: var(--pop-3);    /* sun yellow */
+  --pub-indie: var(--pop-4);   /* periwinkle */
   --pub-other: var(--pop-2);   /* teal */
 
   --col: 680px;      /* reading column */
