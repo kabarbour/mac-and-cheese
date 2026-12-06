@@ -88,6 +88,8 @@ def load(source: Path) -> pd.DataFrame:
 # returns nulls instead of failing.
 PUB_STATUS = {"self", "trad", "unknown"}
 PUB_CONFIDENCE = {"confirmed", "likely"}
+# Her own calls from the hub. They count as confirmed (solid outline) and nothing overrides them.
+MANUAL_CONFIDENCE = {"manual", "set by hand", "hand"}
 
 
 def pub_fields(r) -> dict:
@@ -97,6 +99,8 @@ def pub_fields(r) -> dict:
         return str(v).strip() if v is not None and not pd.isna(v) and str(v).strip() else None
     status = (text("pub_status") or "").lower()
     conf = (text("pub_confidence") or "").lower()
+    if conf in MANUAL_CONFIDENCE:
+        conf = "confirmed"
     return {
         "pub": status if status in PUB_STATUS else None,
         "pub_conf": conf if conf in PUB_CONFIDENCE else None,
@@ -121,14 +125,17 @@ def fill_series_status(df: pd.DataFrame) -> pd.DataFrame:
     df = df.copy()
     conf = df["pub_confidence"] if "pub_confidence" in df.columns else pd.Series(None, index=df.index)
     status = df["pub_status"].astype("string").str.strip().str.lower()
-    confirmed = df[conf.astype("string").str.lower().eq("confirmed") & df["series"].notna()]
+    conf_l = conf.astype("string").str.strip().str.lower().fillna("")
+    # Only guesses ('likely' or blank) can be filled in. Confirmed, manual or any other value wins.
+    guess = conf_l.isin(["", "likely"])
+    confirmed = df[conf_l.isin({"confirmed"} | MANUAL_CONFIDENCE) & df["series"].notna()]
     by_series = confirmed.assign(s=status).groupby("series")["s"].unique()
     changed = 0
     for i, r in df[df["series"].notna()].iterrows():
         known = by_series.get(r["series"])
         if known is None or len(known) != 1 or r["series"] in SERIES_RULE_SKIP:
             continue
-        if str(conf.get(i, "")).lower() == "confirmed" or status[i] == known[0]:
+        if not guess[i] or status[i] == known[0]:
             continue
         df.at[i, "pub_status"] = known[0]
         df.at[i, "pub_confidence"] = "likely"
