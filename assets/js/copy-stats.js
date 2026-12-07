@@ -74,6 +74,17 @@ export function fillBookCopy(meta, books) {
     'trad-one-in': trad ? `one title in ${numberWord(Math.round(1 / trad))}` : 'almost none',
   });
 
+  // H1: fantasy share of all titles before ACOTAR, 2015-2019, and since 2020
+  const fanShare = (inPeriod) => {
+    const rows = books.filter((b) => b.year != null && inPeriod(b.year));
+    return `${pct(rows.filter((b) => b.genre === 'Fantasy').length, rows.length)}%`;
+  };
+  Object.assign(v, {
+    'fantasy-pre': fanShare((y) => y < 2015),
+    'fantasy-mid': fanShare((y) => y >= 2015 && y <= 2019),
+    'fantasy-recent': fanShare((y) => y >= 2020),
+  });
+
   // H4: how many other 3-prong titles came out the year ACOTAR did
   v['acotar-year-others'] = books.filter((b) => b.year === 2015).length - 1;
 

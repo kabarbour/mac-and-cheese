@@ -207,8 +207,19 @@ export async function initSankeys(words) {
     'once-pct-2': `${stats[1].oncePct}%`,
     'repeat-combos': [...combos.values()].filter((v) => v > 1).length,
   };
+  // Most common pair(s) per slot step, as "<em>Curse/Blood</em>, <em>Crown/Blood</em>"
+  const cap = (w) => w.charAt(0).toUpperCase() + w.slice(1);
+  [0, 1].forEach((i) => {
+    const pairs = new Map();
+    words.split.forEach((t) => { const k = `${cap(t[i])}/${cap(t[i + 1])}`; pairs.set(k, (pairs.get(k) || 0) + 1); });
+    const max = Math.max(...pairs.values());
+    values[`top-${i + 1}`] ??= max;
+    values[`top-pairs-${i + 1}`] = [...pairs].filter(([, c]) => c === max).map(([k]) => `<em>${esc(k)}</em>`).join(', ');
+  });
   document.querySelectorAll('[data-wc]').forEach((el) => {
-    if (values[el.dataset.wc] != null) el.textContent = values[el.dataset.wc];
+    const v = values[el.dataset.wc];
+    if (v == null) return;
+    if (el.dataset.wc.startsWith('top-pairs')) el.innerHTML = v; else el.textContent = v;
   });
 
   const tip = makeTip();
