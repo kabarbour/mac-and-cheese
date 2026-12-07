@@ -223,7 +223,10 @@ function drawTriangle(host, rows, tip) {
   const draw = () => {
     const W = Math.max(300, Math.min(960, host.clientWidth));
     const narrow = W < 640;
-    const side = narrow ? W - 16 : Math.min(640, W - 280);
+    // Cap the triangle by screen height too, so the whole card (~240px of title, legend
+    // and notes around the drawing) fits on one laptop screen
+    const fitH = Math.max(300, Math.min(760, window.innerHeight * 0.82) - 240 - 64);
+    const side = narrow ? W - 16 : Math.min(640, W - 280, fitH / (Math.sqrt(3) / 2));
     const triH = side * Math.sqrt(3) / 2;
     const padT = 34;
     const H = padT + triH + (narrow ? 44 : 30);
@@ -233,7 +236,7 @@ function drawTriangle(host, rows, tip) {
     const C = [cx + side / 2, padT + triH];     // slot 3, bottom right
     const corners = [A, B, C];
     const pos = (w) => [0, 1].map((k) => w.shares[0] * A[k] + w.shares[1] * B[k] + w.shares[2] * C[k]);
-    const r = d3.scaleSqrt([0, d3.max(words, (w) => w.total)], [0, narrow ? 15 : 22]);
+    const r = d3.scaleSqrt([0, d3.max(words, (w) => w.total)], [0, narrow ? 15 : Math.max(15, 22 * side / 640)]);   // dots shrink with a shorter triangle
 
     wrap.innerHTML = '';
     const svg = d3.select(wrap).append('svg')
@@ -363,13 +366,15 @@ function drawTriangle(host, rows, tip) {
   };
 
   draw();
-  let lastW = host.clientWidth;
-  new ResizeObserver(() => {
-    if (Math.abs(host.clientWidth - lastW) < 8) return;
-    lastW = host.clientWidth;
+  let lastW = host.clientWidth, lastH = window.innerHeight;
+  const redraw = () => {
+    if (Math.abs(host.clientWidth - lastW) < 8 && Math.abs(window.innerHeight - lastH) < 40) return;
+    lastW = host.clientWidth; lastH = window.innerHeight;
     tip.hide();
     draw();
-  }).observe(host);
+  };
+  new ResizeObserver(redraw).observe(host);
+  window.addEventListener('resize', redraw);
 
   // Data table for screen readers and anyone who wants the numbers
   const table = document.getElementById('sem-tri-table');
