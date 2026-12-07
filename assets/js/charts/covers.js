@@ -67,7 +67,7 @@ function render(card, covers) {
             : '';
           return `<button type="button" class="cv-cover" data-i="${i}"${attrs}>
             <img src="assets/covers/${encodeURIComponent(c.img)}.jpg" alt="${esc(c.title)} by ${esc(c.author)}${p ? `, ${esc(pubText(c).toLowerCase())}` : ''}"
-                 width="56" height="86" loading="lazy" decoding="async">
+                 loading="lazy" decoding="async">
           </button>`;
         }).join('')}
       </div>

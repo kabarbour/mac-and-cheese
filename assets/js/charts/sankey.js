@@ -75,7 +75,7 @@ function drawSankey(host, links, view, themeOf, tip, rows) {
   const graph = toGraph(links, themeOf);
   // Same height for both views (rows = most words on one side in either),
   // so flipping the toggle doesn't shove the text below up and down
-  const H = Math.max(300, rows * (narrow ? 25 : 29));
+  const H = Math.max(300, rows * (narrow ? 25 : 24));   // 24/row keeps the card inside one laptop screen
   const padX = narrow ? 2 : 4;
 
   host.innerHTML = '';
@@ -87,7 +87,7 @@ function drawSankey(host, links, view, themeOf, tip, rows) {
   const { nodes, links: L } = d3.sankey()
     .nodeId((d) => d.index)
     .nodeWidth(narrow ? 10 : 14)
-    .nodePadding(narrow ? 9 : 12)
+    .nodePadding(9)
     .nodeSort((a, b) => b.value - a.value)
     .extent([[padX, 2], [W - padX, H - 2]])(graph);
 

@@ -62,8 +62,13 @@
   --pub-indie: var(--pop-4);   /* periwinkle */
   --pub-other: var(--pop-2);   /* teal */
 
-  --col: 680px;      /* reading column */
-  --wide: 1040px;    /* charts break out wider than the text */
+  /* Width tiers. Every block on the page uses exactly one of these:
+     --col   prose, photos/screenshots, the top-10 table, the title generator
+     --wide  every chart card (all share the same edges)
+     --xl    the two sideways/scrolling explorers (bubble timeline, bookshelf) */
+  --col: 680px;
+  --wide: 1040px;
+  --xl: 1240px;
 }
 
 *,
@@ -663,7 +668,7 @@ details.chart-table .table-wrap { max-height: 320px; overflow-y: auto; }
   gap: 28px;
   overflow-x: auto;
   overflow-y: hidden;
-  padding: 1.25rem 3rem 1.5rem 1.5rem;
+  padding: 1rem 3rem 1rem 1.5rem;
   scrollbar-width: thin;
   min-height: 300px;
 }
@@ -679,13 +684,13 @@ details.chart-table .table-wrap { max-height: 320px; overflow-y: auto; }
   color: var(--ink);
   margin: 0;
 }
-.cv-year p { font-size: 0.75rem; color: var(--ink-muted); margin: 0 0 0.75rem; font-variant-numeric: tabular-nums; }
+.cv-year p { font-size: 0.75rem; color: var(--ink-muted); margin: 0 0 0.5rem; font-variant-numeric: tabular-nums; }
 .cv-year p b { color: var(--ink); }
 .cv-grid {
   /* Cover size + covers per column. 7 small covers per column (was 5 at 77x118) so the
      big years fit in fewer columns and the self-pub share is easier to take in at once. */
-  --cv-w: 56px;
-  --cv-h: 86px;
+  --cv-h: clamp(58px, calc((100vh - 400px) / 7), 86px);   /* 7 rows fit in ~82% of the screen */
+  --cv-w: calc(var(--cv-h) * 0.65);
   --cv-rows: 7;
   display: grid;
   grid-auto-flow: column;
@@ -791,7 +796,7 @@ details.chart-table .table-wrap { max-height: 320px; overflow-y: auto; }
   .cv-intro { border-right: 0; border-bottom: var(--outline); padding: 1rem 1.25rem; }
   .cv-intro h3 { margin-bottom: 0.5rem; }
   .cv-intro p { margin-bottom: 0.25rem; }
-  .cv-grid { --cv-rows: 4; }   /* same strip height as before (3 rows of the old size) */
+  .cv-grid { --cv-rows: 4; --cv-h: 86px; }   /* same strip height as before (3 rows of the old size) */
   .cv-key-list { flex-direction: row; flex-wrap: wrap; }
   .cv-key-list li { flex: 0 0 auto; }
   .cv-chip { width: auto; }
@@ -893,7 +898,7 @@ details.chart-table .table-wrap { max-height: 320px; overflow-y: auto; }
   display: flex;
   flex-direction: column;
   gap: 2px;                 /* surface gap between fills */
-  height: 400px;
+  height: 360px;
   padding: 2px;
   border: var(--outline);
   border-radius: 10px;
@@ -1016,7 +1021,7 @@ details.chart-table .table-wrap { max-height: 320px; overflow-y: auto; }
 
 @media (max-width: 600px) {
   .sem-cols { gap: 0.4rem; }
-  .sem-stack { height: 440px; }
+  .sem-stack { height: 400px; }
   .sem-seg { padding: 0.25rem 0.35rem; font-size: 0.6875rem; }
   .sem-pct { font-size: 0.875rem; }
   .sem-name { flex-basis: 100%; line-height: 1.15; }
@@ -1081,7 +1086,7 @@ body.nav-tucked .toc-nav { opacity: 0; pointer-events: none; }
 @media (min-width: 1101px) {
   .wide { max-width: min(var(--wide), calc(100vw - 2 * 200px)); }
   /* The bubble timeline's side callouts need room: let it run wider than other figures */
-  .wide-xl { max-width: 1240px; }   /* nav pill hides while this is on screen (main.js) */
+  .wide-xl { max-width: var(--xl); }   /* nav pill hides while this is on screen (main.js) */
 }
 
 /* ========= FOOTER ========= */
@@ -1098,7 +1103,7 @@ footer {
 }
 
 /* ---------- H2 top words ("A few words do a lot of work") ---------- */
-.tw-grid { display: grid; grid-template-columns: 1fr 13rem; gap: 1.75rem; align-items: center; margin-top: 1rem; }
+.tw-grid { display: grid; grid-template-columns: minmax(0, 1fr) 19rem; gap: 3rem; align-items: center; margin-top: 1rem; }
 .tw-bars { list-style: none; margin: 0; padding: 0; }
 .tw-bars li { display: grid; grid-template-columns: 5rem 1fr 2.25rem; align-items: center; gap: 0.5rem; margin: 0.2rem 0; font-size: 0.875rem; }
 .tw-word { text-align: right; font-weight: 500; }
