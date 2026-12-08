@@ -5,12 +5,11 @@
 
 import { reducedMotion } from '../data.js';
 
-const ITEM_H = 72;          // px, must match .reel-word height in style.css
-const SPIN_TIME = 1800;     // ms the first reel spins before stopping
-const STAGGER = 500;        // ms between reels stopping
-const SETTLE = 600;         // ms settle transition, must match .settling in style.css
+const SPIN_TIME = 1800;     // ms the first reel spins before landing
+const STAGGER = 500;        // ms between reels landing
+const WORDS_PER_SEC = 11;   // average reel speed, same for every reel so they look like one machine
+const OVERSHOOT = 0.18;     // fraction of a word the reel slips past the target before easing back
 const HOLD = 4000;          // ms the finished title stays readable before the next auto-spin
-const SPIN_TOTAL = SPIN_TIME + 2 * STAGGER + SETTLE;   // first spin start -> last reel at rest
 const POOL = 40;
 
 const shuffle = (arr) => {
@@ -29,10 +28,12 @@ export function initSlots(words) {
   const strips = [...root.querySelectorAll('.reel-strip')];
   const live = root.querySelector('.reel-live');
 
-  // Fill a strip with 5 random words, the target, then 6 more; target sits at index 5
-  function fill(strip, pool, target) {
-    const s = shuffle(pool);
-    strip.replaceChildren(...[...s.slice(0, 5), target, ...s.slice(5, 11)].map((w) => {
+  // Word height comes from the CSS (--reel-h), so the strip always lines up
+  // with the reel window instead of a hard-coded number drifting out of sync.
+  const itemH = () => strips[0].firstElementChild?.offsetHeight || 66;
+
+  function fill(strip, wordsList) {
+    strip.replaceChildren(...wordsList.map((w) => {
       const d = document.createElement('div');
       d.className = 'reel-word';
       d.textContent = w;
@@ -44,22 +45,36 @@ export function initSlots(words) {
     live.textContent = `A ${chosen[0]} of ${chosen[1]} and ${chosen[2]}`;
   }
 
+  // Each spin is one continuous animation: the strip starts on the word that's
+  // showing now, runs through random filler, and lands on the target. One
+  // motion (fast start, long ease-out, small bounce) means no speed jumps and
+  // no word swapping in under the viewer at the start.
+  const current = [];
+
   function spinReel(idx, target) {
     const strip = strips[idx];
-    strip.classList.remove('settling', 'spinning');
-    fill(strip, pools[idx], target);
-    strip.style.transform = 'translateY(0px)';
-    void strip.offsetHeight;                 // force reflow so the animation restarts
-    strip.classList.add('spinning');
+    const duration = SPIN_TIME + idx * STAGGER;
+    const n = Math.round((WORDS_PER_SEC * duration) / 1000);
+    const filler = [];
+    while (filler.length < n) filler.push(...shuffle(pools[idx]));
+    // One filler word after the target so the bounce past it never shows blank reel
+    fill(strip, [current[idx], ...filler.slice(0, n - 1), target, filler[n - 1]]);
+    current[idx] = target;
 
-    setTimeout(() => {
-      strip.classList.remove('spinning');
-      const y = new DOMMatrix(getComputedStyle(strip).transform).m42;
-      strip.style.transform = `translateY(${y}px)`;   // freeze where the loop left off
-      void strip.offsetHeight;
-      strip.classList.add('settling');
-      strip.style.transform = `translateY(${-5 * ITEM_H}px)`;
-    }, SPIN_TIME + idx * STAGGER);
+    const h = itemH();
+    const end = -n * h;
+    strip.getAnimations().forEach((a) => a.cancel());
+    strip.style.transform = 'translateY(0px)';
+    const anim = strip.animate([
+      { transform: 'translateY(0px)', easing: 'cubic-bezier(0.25, 0.6, 0.35, 1)' },
+      { transform: `translateY(${end - OVERSHOOT * h}px)`, offset: 0.9, easing: 'ease-in-out' },
+      { transform: `translateY(${end}px)` },
+    ], { duration });
+    return anim.finished.then(() => {
+      // Collapse the strip to just the target so the DOM stays small between spins
+      fill(strip, [target]);
+      strip.style.transform = 'translateY(0px)';
+    });
   }
 
   // Spins are chained, never overlapped: the next auto-spin is scheduled only
@@ -78,20 +93,25 @@ export function initSlots(words) {
     spinning = true;
     clearTimeout(next);
     const chosen = pools.map(pick);
-    chosen.forEach((w, i) => spinReel(i, w));
-    setTimeout(() => {
-      strips.forEach((st) => st.classList.remove('settling'));
+    const done = () => {
       spinning = false;
       announce(chosen);
       scheduleNext();
-    }, SPIN_TOTAL);
+    };
+    if (reducedMotion) {
+      // No reel motion: just swap the words in place
+      chosen.forEach((w, i) => { fill(strips[i], [w]); current[i] = w; });
+      done();
+      return;
+    }
+    Promise.all(chosen.map((w, i) => spinReel(i, w))).then(done);
   }
 
   // First frame: show a title immediately, no spin
   const first = pools.map(pick);
   strips.forEach((strip, i) => {
-    fill(strip, pools[i], first[i]);
-    strip.style.transform = `translateY(${-5 * ITEM_H}px)`;
+    fill(strip, [first[i]]);
+    current[i] = first[i];
   });
   announce(first);
 
